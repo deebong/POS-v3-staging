@@ -1,0 +1,8 @@
+POS v3 staging build
+Version: 3.0.0
+Source repository: deebong/POS-platform-v3
+Source branch: phase-c/label-grid-and-gst-foundation
+Source commit: da9120069f8e8ad637dac6b03ae9c172b404327a
+CI run number: 51
+Target repository: deebong/POS-v3-staging
+Channel: staging; not production
