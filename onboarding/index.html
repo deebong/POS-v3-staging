@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marvels POS · Google setup</title>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<header><span class="brand">Marvels POS</span><span class="tag">Staging</span></header>
+<section class="card">
+<p class="eyebrow">Store onboarding</p>
+<h1>Set up your store with Google</h1>
+<p>Create a customer-owned Google Sheet and connect your POS through a guided setup.</p>
+<div id="notice" role="status" aria-live="polite"></div>
+<a id="signIn" class="button" href="api.php?action=start">Continue with Google</a>
+<p class="hint">Google will ask for permission to create and manage the new Sheet and Apps Script project. The POS Web App is reachable by anyone with its URL; staff access is protected by POS sign-in.</p>
+<form id="setup" hidden>
+<p id="account" class="account"></p>
+<label>Store name<input id="store" maxlength="80" required autocomplete="organization"></label>
+<label class="check"><input id="consent" type="checkbox" required> I understand the POS Web App will be accessible by its URL.</label>
+<button id="create" type="submit">Create Google resources</button>
+</form>
+<section id="progress" hidden>
+<h2>Setup progress</h2><ol id="steps"></ol>
+<p><a id="sheet" hidden target="_blank" rel="noopener">Open Google Sheet</a> <a id="editor" hidden target="_blank" rel="noopener">Open script editor</a></p>
+<form id="adopt" hidden>
+<label>Existing deployment ID<input id="deployment" required autocomplete="off"></label>
+<button type="submit">Verify deployment</button>
+</form>
+<button id="resume" type="button" hidden>Retry setup</button>
+</section>
+<form id="admin" hidden>
+<h2>Create Super Admin</h2>
+<label>Full name<input id="adminName" maxlength="80" required autocomplete="name"></label>
+<label>Username<input id="username" pattern="[A-Za-z0-9._-]{3,60}" required autocomplete="username"></label>
+<label>PIN (6–8 digits)<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" required autocomplete="new-password"></label>
+<label>Confirm PIN<input id="confirm" type="password" inputmode="numeric" pattern="[0-9]{6,8}" required autocomplete="new-password"></label>
+<button type="submit">Finish installation</button>
+</form>
+<a id="openPos" class="button" hidden>Open Marvels POS</a>
+<p class="hint">Keep this page open during setup. If Google requires editor authorization, open the script editor, authorize the script as the owner, and retry. Organization policies may restrict public Web Apps.</p>
+</section>
+</main>
+</body></html>
