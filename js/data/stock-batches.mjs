@@ -85,3 +85,30 @@ export function applyBatchAllocations(batches, allocations, direction) {
 
   return batches.map(batch => ({ ...batch, quantity: remaining.get(String(batch.id)) / 1000 }));
 }
+
+/** Sellable quantity shown at the till, using the same expiry and reconciliation rules as checkout. */
+export function sellableProductStock(product, businessDate) {
+  const batches = product?.stockBatches;
+  if (!Array.isArray(batches) || !batches.length) {
+    try { return stockUnits(product?.stock ?? 0) / 1000; } catch { return 0; }
+  }
+  try {
+    const today = requireDate(businessDate);
+    const expected = stockUnits(product.stock);
+    const ids = new Set();
+    let total = 0, sellable = 0;
+    for (const batch of batches) {
+      const id = String(batch.id ?? "");
+      if (!id || ids.has(id)) return 0;
+      ids.add(id);
+      const units = stockUnits(batch.quantity);
+      total += units;
+      if (!Number.isSafeInteger(total)) return 0;
+      if (!units || !batch.expiryDate) continue;
+      let expiry;
+      try { expiry = requireDate(batch.expiryDate); } catch { continue; }
+      if (expiry >= today) sellable += units;
+    }
+    return total === expected ? sellable / 1000 : 0;
+  } catch { return 0; }
+}
