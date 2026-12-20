@@ -1,7 +1,8 @@
 Marvels POS v3 staging build
 Source repository: deebong/POS-platform-v3
-Source branch: phase-c/label-grid-and-gst-foundation
-Source commit: 202d9e3125ffb62673e36851569fcbd110a40355
-CI run: 50625245957
+Source branch: release/v3.0.1-stabilization
+Source commit: 11ae74aa1f3c24f2d6b52f431875ff6b491d36df
+CI run: 50651990697
 Target repository: deebong/POS-v3-staging
 Channel: staging; not production
+Apps Script: downloadable candidate; live deployment requires separate update
