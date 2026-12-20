@@ -1,7 +1,8 @@
 // POS / Billing screen
 import { deliveryQuote, pluginConfig } from "./data/plugins.js";
 import { openDeliveryOrders } from "./delivery-ui.js";
-import { round2 } from "./data/logic.js";
+import { round2, businessDayKey } from "./data/logic.js";
+import { sellableProductStock } from "./data/stock-batches.mjs";
 import { mediaHtml } from "./media.js";
 import { qrUrl } from "./qr.js";
 import { requestApproval, requiredRoleForDiscount } from "./approval.js";
@@ -70,8 +71,8 @@ const setHeld = (list) => localStorage.setItem(LS_HELD, JSON.stringify(list));
 function sanitize() {
   S.cart = S.cart
     .map((l) => ({ ...l, p: productById(l.productId) || (l.sku ? findByCode(l.sku) : null) }))
-    .filter((l) => l.p && l.p.stock > 0 && l.qty > 0)
-    .map((l) => ({ productId: l.p.id, sku: l.p.sku, qty: Math.min(l.qty, l.p.stock) }));
+    .filter((l) => l.p && availableStock(l.p) > 0 && l.qty > 0)
+    .map((l) => ({ productId: l.p.id, sku: l.p.sku, qty: Math.min(l.qty, availableStock(l.p)) }));
 }
 
 function resetOrder() {
@@ -89,6 +90,16 @@ function totals() {
   return calcTotals(items.map(({ l, p }) => ({ price: p.price, qty: l.qty, taxRate: p.taxRate })), S.discount);
 }
 const stepFor = (p) => (isWeighed(p.unit) ? 0.25 : 1);
+let stockDayKey = "", stockDayCacheKey = "";
+const availableStock = (p) => {
+  const now = Date.now(), minute = Math.floor(now / 60000), zone = state.settings.invoiceTimezone || "Asia/Kolkata";
+  const key = minute + ":" + zone;
+  if (stockDayCacheKey !== key) {
+    stockDayKey = businessDayKey(now, zone);
+    stockDayCacheKey = key;
+  }
+  return sellableProductStock(p, stockDayKey);
+};
 
 function visibleProducts() {
   const q = S.search.trim().toLowerCase();
@@ -125,9 +136,11 @@ function setQty(pid, qty) {
     S.cart = S.cart.filter((l) => l.productId !== pid);
     return changed();
   }
-  if (qty > p.stock) {
-    qty = p.stock;
-    toast(`Only ${num(p.stock)} ${p.unit} of ${p.name} in stock`, "warn");
+  const available = availableStock(p);
+  if (available <= 0) { S.cart = S.cart.filter((l) => l.productId !== pid); return changed(); }
+  if (qty > available) {
+    qty = available;
+    toast(`Only ${num(available)} ${p.unit} of ${p.name} available to sell`, "warn");
   }
   line.qty = qty;
   changed();
@@ -136,8 +149,9 @@ function setQty(pid, qty) {
 function addProduct(pid, { focus = false } = {}) {
   const p = productById(pid);
   if (!p) return false;
-  if (p.stock <= 0) {
-    toast(`${p.name} is out of stock`, "error");
+  const available = availableStock(p);
+  if (available <= 0) {
+    toast(`${p.name} has no sellable stock`, "error");
     return false;
   }
   const line = S.cart.find((l) => l.productId === pid);
@@ -149,7 +163,7 @@ function addProduct(pid, { focus = false } = {}) {
     }
     setQty(pid, line.qty + 1);
   } else {
-    S.cart.push({ productId: pid, sku: p.sku, qty: Math.min(1, p.stock) });
+    S.cart.push({ productId: pid, sku: p.sku, qty: Math.min(1, available) });
     if (focus && isWeighed(p.unit)) focusLine = pid;
     changed();
   }
@@ -181,9 +195,10 @@ function renderGrid() {
   }
   grid.innerHTML = list
     .map((p) => {
-      const st = stockStatus(p);
+      const available = availableStock(p);
+      const st = stockStatus({ ...p, stock: available });
       const stk =
-        st === "out" ? "Out of stock" : st === "low" ? `Only ${num(p.stock)} left` : `${num(p.stock)} in stock`;
+        st === "out" ? (p.stock > 0 ? "No sellable stock" : "Out of stock") : st === "low" ? `Only ${num(available)} left` : `${num(available)} in stock`;
       const q = inCart.get(p.id);
       return `
       <button class="pcard" data-id="${p.id}" ${st === "out" ? "disabled" : ""} title="${esc(p.name)}">
@@ -541,7 +556,7 @@ export function startScan() {
       }
       const p = findByCode(code);
       if (!p) return { ok: false, message: `No product for "${code}"` };
-      if (p.stock <= 0) return { ok: false, message: `${p.name} is out of stock` };
+      if (availableStock(p) <= 0) return { ok: false, message: `${p.name} has no sellable stock` };
       const ok = addProduct(p.id);
       return { ok, message: ok ? `${p.emoji} ${p.name} added` : undefined };
     },
