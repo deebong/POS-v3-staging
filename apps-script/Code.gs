@@ -1752,20 +1752,23 @@ function backupSubfolder_(name) {
 function backupData_() {
   ensureAll_();
   var out = {
-    app: 'marvels-pos',
-    format: 1,
-    generatedAt: new Date().toISOString(),
-    spreadsheet: { id: ss_().getId(), name: ss_().getName(), url: ss_().getUrl() },
-    tables: {}
+    app: 'marvels-pos', format: 2, generatedAt: new Date().toISOString(),
+    spreadsheet: { id: ss_().getId(), name: ss_().getName(), url: ss_().getUrl() }, tables: {}
   };
-  Object.keys(SCHEMA).forEach(function (name) { if (name !== 'AuthSessions' && name !== 'InvoiceShares') out.tables[name] = readTable_(name); });
-  try {
-    out.tables.Suppliers = procurementRead_('Suppliers');
-    out.tables.Purchases = procurementRead_('Purchases');
-    out.tables.PurchaseItems = procurementRead_('PurchaseItems');
-    out.tables.ProcurementSyncLog = procurementRead_('ProcurementSyncLog');
-  } catch (e) {
-    // Procurement sheets are optional; core backup must still succeed.
+  Object.keys(SCHEMA).forEach(function (name) {
+    if (name !== 'AuthSessions' && name !== 'InvoiceShares') out.tables[name] = readTable_(name);
+  });
+  // Include extension data whenever its sheet exists. A read failure must abort the backup.
+  Object.keys(PROCUREMENT_SCHEMA).forEach(function (name) {
+    if (ss_().getSheetByName(name)) out.tables[name] = procurementRead_(name);
+  });
+  Object.keys(RETURNS_SCHEMA).forEach(function (name) {
+    if (ss_().getSheetByName(name)) out.tables[name] = returnsRead_(name);
+  });
+  var orders = ss_().getSheetByName('OnlineOrders');
+  if (orders) {
+    var last = orders.getLastRow();
+    out.tables.OnlineOrders = last > 1 ? orders.getRange(2, 1, last - 1, 11).getValues() : [];
   }
   return out;
 }
@@ -1826,9 +1829,7 @@ function backupPrune_(kind) {
   files.slice(keep).forEach(function (x) { try { x.file.setTrashed(true); } catch (e) {} });
 }
 
-function backupRun_(kind) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
+function backupRunUnlocked_(kind) {
   try {
     var json = backupWriteJson_(kind);
     var sheetCopy = backupSpreadsheetCopy_(kind);
@@ -1845,9 +1846,10 @@ function backupRun_(kind) {
     backupProps_().setProperty('BACKUP_LAST_OK', 'false');
     backupProps_().setProperty('BACKUP_LAST_ERROR', String(e && e.message || e));
     throw e;
-  } finally {
-    lock.releaseLock();
   }
+}
+function backupRun_(kind) {
+  return withLock_(function () { return backupRunUnlocked_(kind); });
 }
 
 function marvelsDailyBackup_() { backupRun_('daily'); }
@@ -1968,28 +1970,74 @@ function auditAppend_(req) {
 function backupRestore_(req) {
   var fileId = str_(req && req.fileId, 120);
   if (!fileId) throw new Error('Choose a backup file first.');
-  // Always take a pre-operation snapshot before changing live data.
-  var pre = backupRun_('manual');
-  var file = DriveApp.getFileById(fileId);
-  var payload = JSON.parse(file.getBlob().getDataAsString());
-  if (!['marvels-pos-backup', ['fresh', 'mart-pos-backup'].join('')].includes(payload.app) || !payload.data || !payload.sha256) throw new Error('Invalid Marvels POS backup.');
-  var canonical = JSON.stringify(payload.data);
-  if (auditHash_(canonical) !== payload.sha256) throw new Error('Backup checksum does not match; restore aborted.');
-  var tables = payload.data.tables || {};
-  readTable_('AuthSessions').forEach(function (r) { if (!r.revoked) { r.revoked = true; writeRow_('AuthSessions', r._row, r); } });
-  var restored = 0;
-  Object.keys(SCHEMA).forEach(function (name) {
-    if (name === 'AuthSessions' || name === 'SyncLog') return;
-    var rows = Array.isArray(tables[name]) ? tables[name].map(function (r) { var o = {}; SCHEMA[name].forEach(function (col) { o[col[0]] = r[col[0]]; }); return o; }) : [];
-    var sh = sheet_(name), last = sh.getLastRow();
-    if (last > 1) sh.getRange(2, 1, last - 1, SCHEMA[name].length).clearContent();
-    if (rows.length) { appendRows_(name, rows); restored += rows.length; }
+  var payload = JSON.parse(DriveApp.getFileById(fileId).getBlob().getDataAsString());
+  if (!['marvels-pos-backup', ['fresh', 'mart-pos-backup'].join('')].includes(payload.app) ||
+      !payload.data || payload.data.app !== 'marvels-pos' && payload.data.app !== ['fresh', 'mart'].join('')) {
+    throw new Error('Invalid Marvels POS backup.');
+  }
+  if (backupHash_(JSON.stringify(payload.data)) !== payload.sha256) throw new Error('Backup checksum does not match; restore aborted.');
+  var tables = payload.data.tables;
+  if (!tables || typeof tables !== 'object' || Array.isArray(tables)) throw new Error('Invalid backup tables.');
+  var required = ['Products','Sales','SaleItems','StockMovements','Settings','Staff'];
+  required.forEach(function (name) {
+    if (!Array.isArray(tables[name])) throw new Error('Backup is missing ' + name + '; restore aborted.');
   });
-  SpreadsheetApp.flush();
-  return { ok: true, restoredRows: restored, preRestoreBackup: pre.json, message: 'Restore completed. All active sessions were invalidated.' };
+  var schemas = {};
+  Object.keys(SCHEMA).forEach(function (name) {
+    if (name !== 'AuthSessions' && name !== 'InvoiceShares') schemas[name] = SCHEMA[name];
+  });
+  Object.keys(PROCUREMENT_SCHEMA).forEach(function (name) { schemas[name] = PROCUREMENT_SCHEMA[name]; });
+  Object.keys(RETURNS_SCHEMA).forEach(function (name) { schemas[name] = RETURNS_SCHEMA[name]; });
+  Object.keys(schemas).forEach(function (name) {
+    if (!(name in tables)) return; // Older backups cannot replace tables they never captured.
+    if (!Array.isArray(tables[name]) || tables[name].some(function (r) {
+      return !r || typeof r !== 'object' || Array.isArray(r) || !schemas[name].some(function (c) { return Object.prototype.hasOwnProperty.call(r, c[0]); });
+    })) throw new Error('Invalid backup table ' + name + '.');
+  });
+  if ('OnlineOrders' in tables && (!Array.isArray(tables.OnlineOrders) ||
+      tables.OnlineOrders.some(function (r) { return !Array.isArray(r) || r.length !== 11; }))) {
+    throw new Error('Invalid online orders backup.');
+  }
+  if (!tables.Staff.some(function (r) { return r.active && r.role === 'admin' && r.pinHash; })) {
+    throw new Error('Backup must contain an active administrator.');
+  }
+  return withLock_(function () {
+    // Snapshot under the same lock as the restore. A failed snapshot prevents any changes.
+    var pre = backupRunUnlocked_('manual'), restored = 0;
+    // Never restore bearer credentials. Invalidate current sessions and shared links.
+    ['AuthSessions','InvoiceShares'].forEach(function (name) {
+      readTable_(name).forEach(function (r) {
+        if (!r.revoked) { r.revoked = true; writeRow_(name, r._row, r); }
+      });
+    });
+    Object.keys(schemas).forEach(function (name) {
+      if (!(name in tables)) return;
+      var cols = schemas[name];
+      var sh = SCHEMA[name] ? sheet_(name) : PROCUREMENT_SCHEMA[name] ? procurementSetupSheet_(name) : returnsSetupSheet_(name);
+      var last = sh.getLastRow(), rows = tables[name];
+      if (last > 1) sh.getRange(2, 1, last - 1, cols.length).clearContent();
+      if (rows.length) {
+        var need = rows.length + 1;
+        if (sh.getMaxRows() < need) sh.insertRowsAfter(sh.getMaxRows(), need - sh.getMaxRows() + 200);
+        sh.getRange(2, 1, rows.length, cols.length).setValues(rows.map(function (r) {
+          return cols.map(function (c) { return toCell_(r[c[0]], c[1]); });
+        }));
+        restored += rows.length;
+      }
+    });
+    if ('OnlineOrders' in tables) {
+      var orders = shopOrdersSheet_(), last = orders.getLastRow(), rows = tables.OnlineOrders;
+      if (last > 1) orders.getRange(2, 1, last - 1, 11).clearContent();
+      if (rows.length) {
+        if (orders.getMaxRows() < rows.length + 1) orders.insertRowsAfter(orders.getMaxRows(), rows.length + 201 - orders.getMaxRows());
+        orders.getRange(2, 1, rows.length, 11).setValues(rows);
+        restored += rows.length;
+      }
+    }
+    SpreadsheetApp.flush();
+    return { ok: true, restoredRows: restored, preRestoreBackup: pre.json, message: 'Restore completed. All active sessions and invoice links were invalidated.' };
+  });
 }
-
-
 
 var PROCUREMENT_VERSION = '1.0.0';
 var PROCUREMENT_SCHEMA = {
