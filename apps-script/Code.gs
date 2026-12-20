@@ -280,10 +280,11 @@ function authSession_(token) {
     }
   });
   if (!found) return null;
+  if (found.deviceId && PropertiesService.getScriptProperties().getProperty(authDeviceKey_(found.deviceId)) === 'true') return null;
   var users = staffRows_(), user = users.find(function (u) { return u.id === found.staffId && u.active; });
   if (!user) return null;
-  found.lastSeenAt = authNow_().toISOString();
-  writeRow_('AuthSessions', found._row, found);
+  // Touch only this cell so a concurrent logout or revocation cannot be overwritten.
+  sheet_('AuthSessions').getRange(found._row, colIndex_('AuthSessions', 'lastSeenAt')).setValue(authNow_().toISOString());
   return user;
 }
 
@@ -345,10 +346,7 @@ function authChallenge_(req) {
       var remainingMinutes = Math.max(1, Math.ceil((lockUntil - Date.now()) / 60000));
       throw new Error('This account is temporarily locked. Try again in ' + remainingMinutes + ' minute' + (remainingMinutes === 1 ? '' : 's') + '.');
     }
-    // A previous lock has expired. Clear stale lock state before evaluating the PIN.
-    user.failedAttempts = 0;
-    user.lockedUntil = null;
-    writeRow_('Staff', user._row, user);
+    // Clear expired lock state only during the serialized login attempt.
   }
   var nonce = Utilities.getUuid() + Utilities.getUuid();
   CacheService.getScriptCache().put('login:'+authSha_(nonce),String(user.id),180);
@@ -373,7 +371,7 @@ function authRevokeDevice_(req) {
   if (!deviceId) throw new Error('Device ID is required.');
   PropertiesService.getScriptProperties().setProperty(authDeviceKey_(deviceId), 'true');
   readTable_('AuthSessions').forEach(function (r) {
-    if (r.deviceId === deviceId && !r.revoked) { r.revoked = true; writeRow_('AuthSessions', r._row, r); }
+    if (r.deviceId === deviceId && !r.revoked) sheet_('AuthSessions').getRange(r._row, colIndex_('AuthSessions', 'revoked')).setValue(true);
   });
   return { deviceId: deviceId, revoked: true };
 }
@@ -413,7 +411,7 @@ function authLogin_(req) {
 
 function authLogout_(req) {
   var tokenHash = authSha_(String(req.authToken || '')), rows = readTable_('AuthSessions');
-  rows.forEach(function (r) { if (r.tokenHash === tokenHash) { r.revoked = true; writeRow_('AuthSessions', r._row, r); } });
+  rows.forEach(function (r) { if (r.tokenHash === tokenHash) sheet_('AuthSessions').getRange(r._row, colIndex_('AuthSessions', 'revoked')).setValue(true); });
   return { loggedOut: true };
 }
 
