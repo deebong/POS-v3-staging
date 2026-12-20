@@ -1,7 +1,7 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "v3-stabilization-11ae74aa1f3c";
+const VERSION = "v3-stabilization-279d5a780c91";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
@@ -11,7 +11,7 @@ const ASSETS = [
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png",
   "js/app.js", "js/approval.js", "js/analytics.js", "js/barcode.js", "js/custom-select.js", "js/procurement-router.js", "js/procurement.js", "js/returns-exchanges.js", "js/cash-drawer.js", "js/eod-closing.js", "js/audit-log.js", "js/low-stock.js", "js/reports.js", "js/loyalty.js", "js/staff.js", "js/customers.js", "js/ux-standards.js", "js/installation.js", "js/i18n.js", "js/performance.js",
   "js/dashboard.js", "js/inventory.js", "js/labels.js", "js/media.js", "js/pos.js", "js/pwa.js", "js/qr.js", "js/receipt.js", "js/invoice-share.js", "js/invoice-docx.js", "js/invoice-logo.js", "js/invoice-pdf.js", "js/gst-bill.js", "js/sales.js", "js/scanner.js", "js/settings.js", "js/store.js", "js/theme.js", "js/transfer.js", "js/ui.js",
-  "js/data/backend.js", "js/data/engine.js", "js/data/folder-backup.js", "js/data/hybrid-adapter.js", "js/data/idb.js", "js/data/logic.js", "js/data/tax-master.js", "js/data/tax-catalogue.js", "js/data/local-adapter.js", "js/data/sample.js", "js/data/sheets-adapter.js",
+  "js/data/stock-batches.mjs", "js/data/backend.js", "js/data/engine.js", "js/data/folder-backup.js", "js/data/hybrid-adapter.js", "js/data/idb.js", "js/data/logic.js", "js/data/tax-master.js", "js/data/tax-catalogue.js", "js/data/local-adapter.js", "js/data/sample.js", "js/data/sheets-adapter.js",
 ];
 const scopeUrl = new URL(self.registration.scope);
 const INDEX_URL = new URL("index.html", scopeUrl).href;
