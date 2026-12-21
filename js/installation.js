@@ -317,7 +317,7 @@ function celebrateSetup(panel) {
 
 export async function showInstallationWizard(root = document.getElementById("view")) {
   const cfg = getConfig();
-  let step = -1, busy = false, existingBackend = false, existingStatus = null;
+  let step = -2, busy = false, existingBackend = false, existingStatus = null;
   const data = { ...DEFAULT_INSTALL, ...state.settings, mode: cfg.url ? cfg.mode : DEFAULT_MODE, url: cfg.url || "", key: cfg.key || "", adminId: uid() };
   data.phoneNumbers = parsePhones(data.phoneNumbers);
   if (!data.phoneNumbers.length) data.phoneNumbers = [{ number: "", type: "voice", label: "" }];
@@ -342,6 +342,16 @@ export async function showInstallationWizard(root = document.getElementById("vie
           </div>
           <div class="header-top"><div class="header-text"><h2 id="setupTitle" tabindex="-1"></h2><p id="installSubtitle"></p></div></div>
           <div class="install-body">
+            <section class="install-step" data-step="-2">
+              <div class="cards-vertical">
+                <label class="selection-card"><input type="radio" name="iSetupMode" value="auto" checked>
+                  <div class="card-text"><h3>Automatic setup</h3><p>Recommended. Create a new Sheet and Apps Script with Google sign-in, or connect an existing store.</p></div>
+                </label>
+                <label class="selection-card"><input type="radio" name="iSetupMode" value="manual">
+                  <div class="card-text"><h3>Manual installer</h3><p>Configure Google Sheets yourself or use this PC only. Choose this if Google authorization is restricted.</p></div>
+                </label>
+              </div>
+            </section>
             <section class="install-step" data-step="-1">
               <div class="cards-vertical">
                 <label class="selection-card"><input type="radio" name="iInstallKind" value="new" checked>
@@ -477,7 +487,7 @@ export async function showInstallationWizard(root = document.getElementById("vie
     $("#checkStore",root).hidden=getInstallKind()!=="existing";
     $("#returnLogin",root).hidden=!existing;
     $("#iSetupCodeWrap",root).hidden=getInstallKind()==="existing";
-    $("#iNext",root).textContent=step===3?"Install POS":step===2&&existing?"Sign in and connect":"Next";
+    $("#iNext",root).textContent=step===3?"Install POS":step===2&&existing?"Sign in and connect":step===-1&&getInstallKind()==="new"&&root.querySelector('input[name="iSetupMode"]:checked')?.value==="auto"?"Continue to Google setup":"Next";
   };
 
   const syncCloudFields = () => {
@@ -578,13 +588,14 @@ export async function showInstallationWizard(root = document.getElementById("vie
     return true;
   };
 
-  const route=()=>getInstallKind()==="existing"?[-1,1,2,4]:[-1,1,0,2,3,4];
+  const route=()=>getInstallKind()==="existing"?[-2,-1,1,2,4]:[-2,-1,1,0,2,3,4];
   const renderStep = () => {
     const returning=getInstallKind()==="existing";
     const steps=route(), index=steps.indexOf(step);
-    const labels=returning?["Setup Type","Connect Store","Staff Login","Success"]:["Setup Type","Storage Method","Store Details","Admin Setup","Branding & Review","Success"];
+    const labels=returning?["Setup Method","Setup Type","Connect Store","Staff Login","Success"]:["Setup Method","Setup Type","Storage Method","Store Details","Admin Setup","Branding & Review","Success"];
     const titles={
-      "-1":["Select the type of installation","Establish your store in just a few simple steps."],
+      "-2":["Choose your setup method","Select the easiest way to set up or connect your store."],
+      "-1":["Select the type of installation","Create a new store or connect this device to an existing one."],
       1:returning?["Connect Store","Provide your existing backend details."]:["Storage Method","Choose how your POS stores data."],
       0:["Store Details","Basic information about your business."],
       2:returning?["Staff Login","Sign in to connect this device."]:["Admin Setup","Create the first Super Admin."],
@@ -746,6 +757,9 @@ export async function showInstallationWizard(root = document.getElementById("vie
     if(busy)return;
     try {
       if(step===3){await install();return;}
+      if(step===-1 && getInstallKind()==="new" && root.querySelector('input[name="iSetupMode"]:checked')?.value==="auto") {
+        location.assign("https://onboarding-staging.marvels.pro/?flow=new"); return;
+      }
       if(step===1 || (step===2&&existingBackend)){
         busy=true;
         const restore=setButtonBusy($("#iNext",root),step===1?"Checking store…":"Connecting…");
@@ -767,7 +781,7 @@ export async function showInstallationWizard(root = document.getElementById("vie
   };
   const back=()=>{
     if(busy||step===4)return;
-    if(step===-1){
+    if(step===-2){
       $("#welcome-overlay",root).hidden=false;
       $(".installer-container",root).hidden=true;
       $("#iStart",root).focus();
@@ -799,7 +813,12 @@ export async function showInstallationWizard(root = document.getElementById("vie
     const field=label.parentElement.querySelector("input[id],textarea[id],select[id]");
     if(field)label.htmlFor=field.id;
   });
-  renderStep();
-  $("#welcomeTitle",root).focus({preventScroll:true});
+  if(new URLSearchParams(location.search).get("setupMode")==="manual") {
+    root.querySelector('input[name="iSetupMode"][value="manual"]').checked=true;
+    start();
+  } else {
+    renderStep();
+    $("#welcomeTitle",root).focus({preventScroll:true});
+  }
   return true;
 }
