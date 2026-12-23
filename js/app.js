@@ -95,9 +95,6 @@ async function navigate() {
   }
   // Route authorization must run before a page module is mounted. Hiding navigation
   // links alone is not an access control: users can type a route hash directly.
-  if (["restaurant","reservations","kitchen"].includes(key) && !tableServiceConfig(state.settings).enabled) {
-    toast("Enable Table Service in Settings first.", "warn"); location.hash = "#/pos"; return;
-  }
   if (!can(requiredPermission)) {
     toast("Access denied. Your staff role cannot open this page.", "error");
     if (location.hash !== "#/dashboard") location.hash = "#/dashboard";
