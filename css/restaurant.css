@@ -40,3 +40,14 @@
 .restaurant-category-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;max-height:200px;overflow:auto}
 .restaurant-category-checks label{display:flex;align-items:center;gap:6px;border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:8px;cursor:pointer}
 @media(max-width:600px){.restaurant-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:280px}.restaurant-menu-item{padding:10px}}
+
+.pos-table-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 16px;margin-bottom:14px;border:1px solid var(--border,#cbd5e1);border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 8px #00000008}
+.pos-table-title{display:grid;gap:3px}
+.pos-table-title small{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--primary,#078451)}
+.pos-table-title b{font-size:16px}
+.pos-table-actions,.pos-table-picker{display:flex;gap:8px;flex-wrap:wrap}
+.pos-table-picker .btn{display:grid;gap:4px;text-align:left;min-width:110px;padding:12px}
+.pos-table-picker small{font-weight:500;opacity:.75}
+.table-management .card{margin-bottom:14px}
+.table-management .restaurant-tile{text-decoration:none}
+@media(max-width:600px){.pos-table-bar:not([hidden]){padding:10px}.pos-table-actions{width:100%}.pos-table-actions .btn{flex:1}}
