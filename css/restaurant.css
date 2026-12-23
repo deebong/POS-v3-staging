@@ -51,3 +51,32 @@
 .table-management .card{margin-bottom:14px}
 .table-management .restaurant-tile{text-decoration:none}
 @media(max-width:600px){.pos-table-bar:not([hidden]){padding:10px}.pos-table-actions{width:100%}.pos-table-actions .btn{flex:1}}
+
+/* Table Service settings */
+.table-settings{display:grid;gap:18px;max-width:900px}
+.table-settings [hidden]{display:none!important}
+.table-settings-head{display:flex;align-items:center;gap:14px}
+.table-settings-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--primary-50,#ecf9f2);color:var(--primary,#078451);font-size:24px;font-weight:700}
+.table-settings-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--primary,#078451)}
+.table-settings h4,.table-settings p{margin:0}
+.table-settings-toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 18px;border:1px solid var(--border,#cbd5e1);border-radius:14px;cursor:pointer}
+.table-settings-toggle span{display:grid;gap:4px}
+.table-settings-toggle small,.table-settings-hint{color:var(--muted,#64748b);font-size:13px}
+.table-settings-toggle input{appearance:none;width:42px;height:24px;flex:none;border-radius:20px;background:#94a3b8;position:relative;cursor:pointer;transition:background .15s}
+.table-settings-toggle input:checked{background:var(--primary,#078451)}
+.table-settings-toggle input:before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .15s}
+.table-settings-toggle input:checked:before{transform:translateX(18px)}
+.table-settings-hint{padding:0 3px}
+.table-settings-tables,.table-settings-menu{border-top:1px solid var(--border,#cbd5e1);padding:18px 0 0;margin:0;min-width:0}
+.table-settings-section-title,.table-settings-menu legend{font-weight:700;font-size:16px}
+.table-settings-tables p,.table-settings-menu p{margin:5px 0 12px;line-height:1.5}
+.table-settings-tables .field{margin:0}
+.table-settings-tables textarea{resize:vertical;min-height:85px}
+.table-settings-menu{border-left:0;border-right:0;border-bottom:0}
+.table-settings-menu legend{padding:0 10px 0 0}
+.table-settings-menu .restaurant-category-checks{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.table-settings-menu .restaurant-category-checks label{min-height:42px;transition:background .15s,border-color .15s}
+.table-settings-menu .restaurant-category-checks label:has(input:checked){border-color:var(--primary,#078451);background:var(--primary-50,#ecf9f2)}
+.table-settings-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border,#cbd5e1);padding-top:16px}
+.table-settings #tableServiceNotice:empty{display:none}
+@media(max-width:600px){.table-settings{gap:13px}.table-settings-footer .btn{flex:1}.table-settings-menu .restaurant-category-checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
