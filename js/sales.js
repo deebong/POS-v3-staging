@@ -100,7 +100,7 @@ export async function mount(el) {
           <select class="select" id="sRange">
             <option value="today">Today</option><option value="7d" selected>Last 7 days</option><option value="30d">Last 30 days</option><option value="all">Last ${HISTORY_DAYS} days</option>
           </select>
-          <select class="select" id="sMethod"><option value="all">All payments</option><option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI / QR</option></select>
+          <select class="select" id="sMethod"><option value="all">All payments</option><option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI / QR</option><option value="split">Split bill</option></select>
           <select class="select" id="sStatus"><option value="all">All statuses</option><option value="completed">Completed</option><option value="voided">Voided</option></select>
           <div class="summary-line" id="sSummary"></div>
         </div>

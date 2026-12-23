@@ -1,11 +1,12 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "adaptive-table-staging-de68ba461e5b";
+const VERSION = "marvels-restaurant-split-staging-v1";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
 const ASSETS = [
+  "js/data/split-billing.js", "js/split-payment-ui.js",
   "js/data/pos-table-orders.js",
   "js/restaurant-reservations.js", "js/restaurant-ui.js", "css/restaurant.css",
   "js/pin-input.js",
@@ -25,3 +26,4 @@ const LEGACY_CACHE_PREFIX = ["fresh", "mart-pos-"].join("");
 self.addEventListener("activate",(event)=>{event.waitUntil((async()=>{const keys=await caches.keys();const hadPreviousAppCache=keys.some(k=>k.startsWith(LEGACY_CACHE_PREFIX)&&!k.endsWith("-fonts")&&!k.endsWith("-images"));await Promise.all(keys.filter(k=>k.startsWith(LEGACY_CACHE_PREFIX)).map(k=>caches.delete(k)));await Promise.all(keys.filter(k=>k.startsWith("marvels-pos-")&&k!==CACHE&&k!==FONT_CACHE&&k!==IMG_CACHE).map(k=>caches.delete(k)));await self.clients.claim();if(hadPreviousAppCache){const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});await Promise.all(windows.filter(client=>client.url.startsWith(scopeUrl.href)).map(client=>(typeof client.navigate==="function"?client.navigate(client.url).catch(()=>null):null)));}})());});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="SKIP_WAITING")self.skipWaiting();if(event.data&&event.data.type==="VERSION"&&event.ports[0])event.ports[0].postMessage(VERSION);});
 self.addEventListener("fetch",event=>{const req=event.request;if(req.method!=="GET")return;const url=new URL(req.url);if(url.origin===self.location.origin&&url.pathname.startsWith(scopeUrl.pathname)){if(req.mode==="navigate"){event.respondWith(caches.match(INDEX_URL).then(hit=>hit||fetch(req)));return;}event.respondWith(caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(res=>{if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(req,copy));}return res;})));return;}if(req.destination==="image"&&url.origin!==self.location.origin){event.respondWith(caches.open(IMG_CACHE).then(async cache=>{const hit=await cache.match(req);if(hit)return hit;try{const res=await fetch(req);if(res.ok||res.type==="opaque")cache.put(req,res.clone());return res;}catch(e){return Response.error();}}));return;}if(url.hostname==="fonts.googleapis.com"||url.hostname==="fonts.gstatic.com"){event.respondWith(caches.open(FONT_CACHE).then(async cache=>{const hit=await cache.match(req);const refresh=fetch(req).then(res=>{if(res.ok||res.type==="opaque")cache.put(req,res.clone());return res;}).catch(()=>hit);return hit||refresh;}));}});
+

@@ -1,6 +1,6 @@
-Marvels POS industry reporting staging candidate
+Marvels POS restaurant split billing staging candidate
 Source repository: deebong/POS-platform-v3
-Source branch: feature/industry-reporting-controls
-Source commit: 125151298e6eaf07a09340efa5042ddad7bc62a4
-CI run: 51264695407
+Source branch: feature/restaurant-split-billing-staging
+Source commit: 324e6d2436e2742d408c0ea9c0b1c57a10b8a698
+CI run: 51289256840
 Channel: staging; not production

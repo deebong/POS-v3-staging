@@ -90,6 +90,7 @@ export function invoicePdf(sale,items,settings,kind="receipt",logo=null) {
     if(sale.customerAddress)write(sale.customerAddress,22);
     if(sale.customerPhone)write("Phone: "+sale.customerPhone,22);
     write("Payment: "+text(sale.paymentMethod)+" · Amount paid: "+amount(sale.amountPaid),22);
+    (sale.split?.parts||[]).forEach((p,i)=>write("Share "+(i+1)+" · "+p.method+": "+amount(p.cents/100),22));
     if(Number(sale.changeDue)>0)write("Change due: "+amount(sale.changeDue),22);
     if(y+100>height-margin)next();else header();
     for(const item of items){
@@ -191,6 +192,7 @@ export function invoicePdf(sale,items,settings,kind="receipt",logo=null) {
     y+=6;rule();
     pair("Grand total",amount(sale.total),31,true);
     pair("Payment",text(sale.paymentMethod),21,false,muted);
+    (sale.split?.parts||[]).forEach((p,i)=>pair("Share "+(i+1)+" · "+p.method,amount(p.cents/100),21,false,muted));
     y+=10;
     if(settings.receiptFooter)centered(settings.receiptFooter,20);
   // Trim the last thermal page without rescaling its text.

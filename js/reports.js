@@ -1,3 +1,4 @@
+import { tenderAmount } from "./data/split-billing.js";
 import { mountIndustryReport } from "./industry-report-ui.js";
 import { state, isWeighed } from "./store.js";
 import { gstLineAmounts, hsnSummary, businessDayKey, shiftBusinessDay, invoiceDateTime } from "./data/logic.js";
@@ -17,7 +18,7 @@ const addDays = shiftBusinessDay;
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const r2 = v => Math.round(num(v)*100)/100;
 const money0 = v => money(r2(v));
-const methodLabel = m => m === "upi" ? "UPI / QR" : m === "card" ? "Card" : "Cash";
+const methodLabel = m => ({cash:"Cash",card:"Card",upi:"UPI / QR",split:"Split bill"})[m] || m;
 const fmtDay = k => new Date(`${k}T12:00:00`).toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const inRange = (iso, from, to) => { const k=dayKey(iso); return k>=from && k<=to; };
 
@@ -31,7 +32,7 @@ function collect(){
   const tax=r2(sales.reduce((a,s)=>a+num(s.tax),0));
   const salesTotal=r2(sales.reduce((a,s)=>a+num(s.total),0));
   const refundTotal=r2(refunds.reduce((a,r)=>a+num(r.refundAmount),0));
-  const payments=["cash","card","upi"].map(method=>({method,total:r2(sales.filter(s=>s.paymentMethod===method).reduce((a,s)=>a+num(s.total),0)),count:sales.filter(s=>s.paymentMethod===method).length}));
+  const payments=["cash","card","upi"].map(method=>({method,total:r2(sales.reduce((a,s)=>a+tenderAmount(s,method),0)),count:sales.filter(s=>tenderAmount(s,method)>0).length}));
   const products=new Map();
   let profit=0;
   for(const sale of sales) for(const item of state.items.get(sale.id)||[]){ const key=item.productId||item.sku||item.name; const p=products.get(key)||{name:item.name,emoji:item.emoji||"",qty:0,revenue:0,cost:0,profit:0}; p.qty+=isWeighed(item.unit)?1:num(item.qty); p.revenue+=num(item.lineSubtotal); const cost=Number.isFinite(Number(item.cost))?Number(item.cost):Number(state.all.find(x=>x.id===item.productId||x.sku===item.sku)?.cost||0); const ratio=Number(sale.subtotal)>0?Number(sale.discount||0)/Number(sale.subtotal):0; const lineProfit=num(item.lineSubtotal)*(1-ratio)-cost*num(item.qty); p.cost+=cost*num(item.qty); p.profit+=lineProfit; profit+=lineProfit; products.set(key,p); }

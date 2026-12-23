@@ -1,3 +1,5 @@
+import { splitPlan } from "./data/split-billing.js";
+import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";
 import { tableServiceConfig } from "./data/table-service.js";
 import { tableOrdersAvailable, kitchenChanges, sameTableLines, tableRequest, listTableOrders } from "./data/pos-table-orders.js";
 // POS / Billing screen
@@ -413,6 +415,7 @@ async function openPayment() {
   if (!items.length) return toast("Add items to the cart first", "warn");
   const calc = totals();
   const tableOrder=S.tableOrder;
+  let splitLines=[], splitDraft=null;
   if (tableOrder) {
     if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the updated restaurant backend before taking payment.", "warn");
     if (!tableOrder.version || !tableDraftSaved()) return toast("Save the table order before taking payment.", "warn");
@@ -420,12 +423,14 @@ async function openPayment() {
     try {
       const q=await tableRequest("quote",tableOrder,{discountType:S.discount.type,discountValue:S.discount.value});
       if (Math.abs(q.total-calc.total)>0.009) return toast("Table prices changed. Refresh and review the order.", "warn");
+      splitLines=q.splitLines || [];
     } catch(e) { return toast(e.message || "Could not verify the table total.", "error"); }
   }
   let total = calc.total;
   const deliveryEnabled=pluginConfig(state.settings).enabled;
   let fulfil="counter", quote=null;
   const delivery={name:S.customer.name||"",phone:S.customer.phone||"",address:S.customer.address||"",instructions:"",zoneId:""};
+  const canSplit=Boolean(tableOrder && state.meta.features?.includes("restaurant-split-v1") && splitLines.length);
   let method = "cash";
   let busy = false;
   let supply = gstSupply(state.settings.gstSupplyDefault);
@@ -464,6 +469,8 @@ async function openPayment() {
           .map((v) => `<button type="button" data-cash="${v}">${money(v)}</button>`)
           .join("")}</div>
         <div class="change-box" id="changeBox"></div>`;
+    } else if (method === "split") {
+      panel=splitEditorHtml(total,splitLines,splitDraft);
     } else if (method === "card") {
       panel = `<div class="pay-note">${icon("card", "lg")}<div>Ask the customer to tap, insert or swipe their card on the terminal for <b>${money(total)}</b>, then confirm once approved.</div></div>`;
     } else {
@@ -484,12 +491,16 @@ async function openPayment() {
         <button data-m="cash" class="${method === "cash" ? "active" : ""}">${icon("cash")} Cash</button>
         <button data-m="card" class="${method === "card" ? "active" : ""}">${icon("card")} Card</button>
         <button data-m="upi" class="${method === "upi" ? "active" : ""}">${icon("qr")} UPI / QR</button>
+        ${canSplit ? `<button data-m="split" class="${method === "split" ? "active" : ""}">Split bill</button>` : ""}
       </div>
       ${String(state.settings.taxLabel).toUpperCase()==="GST" ? `<div class="field" style="margin-bottom:12px"><label for="payGstSupply">GST supply type</label><select class="select" id="payGstSupply"><option value="" ${!supply?"selected":""}>Unclassified</option><option value="intra" ${supply==="intra"?"selected":""}>Intra-state (CGST + SGST)</option><option value="inter" ${supply==="inter"?"selected":""}>Inter-state (IGST)</option></select></div>` : ""}
       ${panel}
       ${state.meta.whatsappAvailable && state.meta.mode !== "local" ? `<label class="wa-check"><input type="checkbox" id="payWhatsApp" ${whatsappConsent?"checked":""}> Customer agrees to receive this receipt on WhatsApp</label><p class="muted">Enter the customer phone before payment. In hybrid mode, delivery is queued after sync.</p>` : ""}`;
     const supplyField=modal.$("#payGstSupply");
     if(supplyField) supplyField.onchange=()=>{supply=gstSupply(supplyField.value);};
+    if (method === "split") {
+      confirmBtn.disabled=!updateSplitPreview(modal.body,total,splitLines,splitDraft,splitPlan);
+    }
     if (method === "cash") {
       const inp = modal.$("#payReceived");
       inp.addEventListener("input", updateChange);
@@ -516,8 +527,26 @@ async function openPayment() {
     }
   }
 
-  modal.body.addEventListener("input", e => { const field=e.target.dataset.deliveryField; if(field) delivery[field]=e.target.value; });
+  modal.body.addEventListener("input", e => {
+    const field=e.target.dataset.deliveryField; if(field) delivery[field]=e.target.value;
+    if(method==="split" && splitDraft) {
+      applySplitField(e.target,splitDraft);
+      confirmBtn.disabled=!updateSplitPreview(modal.body,total,splitLines,splitDraft,splitPlan);
+    }
+  });
   modal.body.addEventListener("change", e => {
+    if(method==="split" && splitDraft) {
+      const el=e.target;
+      if(el.dataset.splitMode!==undefined || el.dataset.splitCount!==undefined) {
+        const mode=el.dataset.splitMode!==undefined?el.value:splitDraft.mode;
+        const count=el.dataset.splitCount!==undefined?Number(el.value):splitDraft.parts.length;
+        const prior=splitDraft; splitDraft=createSplitDraft(total,splitLines,mode,count);
+        splitDraft.parts.forEach((p,i)=>{if(prior.parts[i])p.method=prior.parts[i].method;});
+        render(); return;
+      }
+      applySplitField(el,splitDraft);
+      confirmBtn.disabled=!updateSplitPreview(modal.body,total,splitLines,splitDraft,splitPlan);
+    }
     if(e.target.id==="payWhatsApp") {whatsappConsent=e.target.checked;return;}
     if(e.target.id==="payZone") {
       delivery.zoneId=e.target.value;
@@ -539,6 +568,7 @@ async function openPayment() {
     const m = e.target.closest("[data-m]");
     if (m) {
       method = m.dataset.m;
+      if(method==="split" && !splitDraft) splitDraft=createSplitDraft(total,splitLines);
       confirmBtn.disabled = false;
       render();
       return;
@@ -562,11 +592,13 @@ async function openPayment() {
     const restore=setButtonBusy(confirmBtn,"Processing…");
     try {
       if (tableOrder) {
+        const plan=method==="split" ? splitPlan(total,splitLines,splitDraft) : null;
+        const splitSpec=plan ? {...splitDraft,expectedCents:plan.parts.map(p=>p.cents)} : undefined;
         const result=await tableRequest("settle",tableOrder,{
           expectedTotal:total,discountType:S.discount.type,discountValue:S.discount.value,
           customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address,
           gstSupply:String(state.settings.taxLabel).toUpperCase()==="GST"?supply:"",
-          paymentMethod:method,amountPaid:method==="cash"?received():total,whatsappConsent
+          paymentMethod:method,amountPaid:method==="cash"?received():total,splitSpec,whatsappConsent
         });
         if (!result?.invoiceNo) throw Error("Settlement was not confirmed. Reopen the table before retrying.");
         modal.close(); resetOrder(); syncInputs(); renderCats(); changed();

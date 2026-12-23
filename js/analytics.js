@@ -1,3 +1,4 @@
+import { tenderAmount } from "./data/split-billing.js";
 // Dashboard numbers, computed in the browser from the synced sales + products.
 import { isWeighed, state } from "./store.js";
 
@@ -27,9 +28,10 @@ export function dashboardData() {
     if (b) { b.revenue += s.total; b.orders += 1; }
     const inWeek = k >= weekStart && k <= keys[13];
     if (inWeek) {
-      const e = (split[s.paymentMethod] ||= { method: s.paymentMethod, revenue: 0, count: 0 });
-      e.revenue += s.total;
-      e.count += 1;
+      for (const method of ["cash","card","upi"]) {
+        const amount=tenderAmount(s,method);
+        if(amount>0){const e=(split[method] ||= {method,revenue:0,count:0});e.revenue+=amount;e.count++;}
+      }
     }
     const saleItems = state.items.get(s.id) || [];
     const saleDiscountRatio = Number(s.subtotal) > 0 ? Number(s.discount || 0) / Number(s.subtotal) : 0;

@@ -93,7 +93,7 @@ export const fmtQty = (n, unit) => `${num(n)}${unit ? " " + unit : ""}`;
 export const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 export const fmtTime = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 export const fmtDateTime = (iso) => `${new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${fmtTime(iso)}`;
-export const methodLabel = (m) => ({ cash: "Cash", card: "Card", upi: "UPI / QR" })[m] || m;
+export const methodLabel = (m) => ({ cash: "Cash", card: "Card", upi: "UPI / QR", split: "Split bill" })[m] || m;
 export const methodBadge = (m) => `<span class="badge plain ${{ cash: "badge-green", card: "badge-blue", upi: "badge-violet" }[m] || "badge-gray"}">${esc(methodLabel(m))}</span>`;
 
 export function debounce(fn, ms = 200) {

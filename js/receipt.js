@@ -56,6 +56,7 @@ export function receiptHtml(sale, items, settings = state.settings) {
     <div class="rc-row rc-total"><span>TOTAL</span><span>${rmoney(sale.total)}</span></div>
     <hr />
     <div class="rc-row"><span>Paid by</span><span>${esc(methodLabel(sale.paymentMethod))}</span></div>
+    ${sale.split?.parts?.map((p,i)=>`<div class="rc-row"><span>Share ${i+1} · ${esc(methodLabel(p.method))}</span><span>${rmoney(p.cents/100)}</span></div>`).join("") || ""}
     ${paid ? `<div class="rc-row"><span>Received</span><span>${rmoney(sale.amountPaid)}</span></div><div class="rc-row"><span>Change</span><span>${rmoney(sale.changeDue)}</span></div>` : ""}
     <hr />
     <img class="rc-qr" alt="Invoice QR" src="${qrUrl(sale.invoiceNo, { format: "svg" })}" />

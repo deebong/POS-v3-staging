@@ -1,3 +1,4 @@
+import { tenderAmount } from "./data/split-billing.js";
 // Cash Drawer — counter-local drawer sessions and cash movements.
 // Drawer state is intentionally stored in IndexedDB on this PC because it represents the physical
 // cash drawer attached to this counter. Sales remain the source of truth for cash-sale inflows.
@@ -44,10 +45,10 @@ function sessionSales(session) {
   const to = session.closedAt ? new Date(session.closedAt).getTime() : Infinity;
   return state.sales.filter((s) => {
     const t = new Date(s.createdAt).getTime();
-    return Number.isFinite(t) && t >= from && t <= to && s.status === "completed" && s.paymentMethod === "cash";
+    return Number.isFinite(t) && t >= from && t <= to && s.status === "completed" && tenderAmount(s,"cash")>0;
   });
 }
-function cashSales(session) { return sessionSales(session).reduce((sum, s) => sum + n(s.total), 0); }
+function cashSales(session) { return sessionSales(session).reduce((sum, s) => sum + tenderAmount(s,"cash"), 0); }
 function cashIn(session) { return db.movements.filter((m) => m.sessionId === session?.id && m.type === "in").reduce((s, m) => s + n(m.amount), 0); }
 function cashOut(session) { return db.movements.filter((m) => m.sessionId === session?.id && m.type === "out").reduce((s, m) => s + n(m.amount), 0); }
 function expected(session) { return session ? round(n(session.openingFloat) + cashSales(session) + cashIn(session) - cashOut(session)) : 0; }

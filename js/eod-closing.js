@@ -1,3 +1,4 @@
+import { tenderAmount } from "./data/split-billing.js";
 // End-of-Day Closing — local reconciliation report for sales, payments, returns and drawer sessions.
 import { idb } from "./data/idb.js";
 import { state } from "./store.js";
@@ -61,12 +62,12 @@ function drawerExpected(session, movements, sales) {
   const from = new Date(session.openedAt).getTime();
   const to = session.closedAt ? new Date(session.closedAt).getTime() : Date.now();
   const cashSales = sales
-    .filter((s) => s.paymentMethod === "cash")
+    .filter((s) => tenderAmount(s,"cash")>0)
     .filter((s) => {
       const t = new Date(s.createdAt).getTime();
       return t >= from && t <= to;
     })
-    .reduce((sum, s) => sum + num(s.total), 0);
+    .reduce((sum, s) => sum + tenderAmount(s,"cash"), 0);
   const moves = movements.filter((m) => m.sessionId === session.id);
   const cashIn = moves.filter((m) => m.type === "in").reduce((sum, m) => sum + num(m.amount), 0);
   const cashOut = moves.filter((m) => m.type === "out").reduce((sum, m) => sum + num(m.amount), 0);
@@ -83,7 +84,7 @@ function buildReport(key, data) {
   const refunds = round(returns.reduce((sum, r) => sum + num(r.refundAmount), 0));
   const netSales = round(salesTotal - refunds);
   const payments = ["cash", "card", "upi"].map((method) => {
-    const salesAmount = round(sales.filter((s) => s.paymentMethod === method).reduce((sum, s) => sum + num(s.total), 0));
+    const salesAmount = round(sales.reduce((sum,s)=>sum+tenderAmount(s,method),0));
     const refundAmount = round(returns.filter((r) => (r.settlementMethod || "cash") === method).reduce((sum, r) => sum + num(r.refundAmount), 0));
     return { method, sales: salesAmount, refunds: refundAmount, net: round(salesAmount - refundAmount) };
   });

@@ -1,3 +1,4 @@
+import { splitStored } from "./split-billing.js";
 import { saleDeviceSnapshot } from "./device-warranty.js";
 import { validateTableService, tableServiceNote } from "./table-service.js";
 import { deliverySnapshot, advanceDelivery, validatePluginConfig } from "./plugins.js";
@@ -310,6 +311,7 @@ export function checkout(db, body, opts = {}) {
     calc.tax = round2(calc.tax + delivery.tax);
     calc.total = round2(calc.total + delivery.fee + delivery.tax);
   }
+  if(body.paymentMethod==="split") throw new Error("Split bills require online restaurant table settlement.");
   const method = ["cash", "card", "upi"].includes(body.paymentMethod) ? body.paymentMethod : "cash";
   let paid = method === "cash" ? Number(body.amountPaid) : calc.total;
   if (!Number.isFinite(paid)) paid = calc.total;
@@ -459,8 +461,10 @@ export function voidSale(db, { id, invoiceNo }, { lenient = false } = {}) {
  * payload: { products: [...], sales: [{ ...sale, items: [...] }], renumber?: boolean, settings?: {...} }
  */
 export function importBulk(db, payload = {}) {
-  for (const sale of (Array.isArray(payload.sales) ? payload.sales : []))
+  for (const sale of (Array.isArray(payload.sales) ? payload.sales : [])) {
+    if(sale.paymentMethod==="split" && !splitStored(sale.split,sale.total)) throw new Error("Invalid split payment record.");
     for (const item of (Array.isArray(sale?.items) ? sale.items : [])) saleDeviceSnapshot(item);
+  }
   const products = Array.isArray(payload.products) ? payload.products : [];
   const sales = Array.isArray(payload.sales) ? payload.sales : [];
   const now = new Date().toISOString();
@@ -505,7 +509,8 @@ export function importBulk(db, payload = {}) {
       discount: num(s.discount),
       tax: num(s.tax),
       total: num(s.total),
-      paymentMethod: ["cash", "card", "upi"].includes(s.paymentMethod) ? s.paymentMethod : "cash",
+      paymentMethod: s.paymentMethod==="split" ? "split" : ["cash", "card", "upi"].includes(s.paymentMethod) ? s.paymentMethod : "cash",
+      ...(s.paymentMethod==="split" ? {split:splitStored(s.split,s.total)} : {}),
       amountPaid: num(s.amountPaid),
       changeDue: num(s.changeDue),
       status: voided ? "voided" : "completed",

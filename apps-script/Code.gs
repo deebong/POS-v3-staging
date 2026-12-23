@@ -33,7 +33,7 @@
 var API_KEY = ''; // optional shared secret, e.g. 'my-store-key-123'
 var SPREADSHEET_ID = ''; // leave empty when the script is opened from the sheet (Extensions ▸ Apps Script)
 var VERSION = '3.5.2';
-var SCHEMA_REVISION = 'adaptive-table-1';
+var SCHEMA_REVISION = 'restaurant-split-1';
 var MAX_CART_LINES = 150;
 
 // Column schema: [name, type]  n = number, s = text, b = true/false, d = date-time
@@ -46,7 +46,7 @@ var SCHEMA = {
     ['createdAt', 'd'], ['updatedAt', 'd'], ['imageUrl', 's'], ['labelNamePct', 'n'], ['labelSkuPct', 'n'], ['labelPricePct', 'n'], ['hsn', 's'], ['deviceSerial', 's'], ['warrantyMonths', 'n']],
   Sales: [['id', 'n'], ['invoiceNo', 's'], ['createdAt', 'd'], ['customerName', 's'], ['customerPhone', 's'], ['customerAddress', 's'],
     ['subtotal', 'n'], ['discount', 'n'], ['tax', 'n'], ['total', 'n'], ['paymentMethod', 's'], ['amountPaid', 'n'],
-    ['changeDue', 'n'], ['status', 's'], ['note', 's'], ['voidedAt', 'd'], ['clientRef', 's'], ['gstSupply', 's'], ['deliveryData', 's']],
+    ['changeDue', 'n'], ['status', 's'], ['note', 's'], ['voidedAt', 'd'], ['clientRef', 's'], ['gstSupply', 's'], ['deliveryData', 's'], ['splitData', 's']],
   SaleItems: [['id', 'n'], ['saleId', 'n'], ['invoiceNo', 's'], ['productId', 'n'], ['sku', 's'], ['name', 's'],
     ['emoji', 's'], ['unit', 's'], ['price', 'n'], ['cost', 'n'], ['qty', 'n'], ['taxRate', 'n'], ['lineSubtotal', 'n'], ['lineTax', 'n'], ['hsn', 's'], ['deviceSerial', 's'], ['warrantyMonths', 'n']],
   StockBatches: [['id', 's'], ['productId', 'n'], ['expiryDate', 's'], ['receivedAt', 'd'], ['quantity', 'n'], ['receivedQuantity', 'n'], ['unitCost', 'n'], ['mrp', 'n'], ['sourceRef', 's']],
@@ -828,7 +828,7 @@ function pubProduct_(p) {
 function gstSupply_(v) { return v === 'intra' || v === 'inter' ? v : ''; }
 function pubSale_(s) {
   return {
-    delivery: deliveryRead_(s.deliveryData), id: s.id, invoiceNo: s.invoiceNo, customerName: s.customerName || null, customerPhone: s.customerPhone || null, customerAddress: s.customerAddress || null, gstSupply: gstSupply_(s.gstSupply),
+    split: s.paymentMethod==='split' ? splitStored_(s.splitData,s.total) : null, delivery: deliveryRead_(s.deliveryData), id: s.id, invoiceNo: s.invoiceNo, customerName: s.customerName || null, customerPhone: s.customerPhone || null, customerAddress: s.customerAddress || null, gstSupply: gstSupply_(s.gstSupply),
     subtotal: s.subtotal, discount: s.discount, tax: s.tax, total: s.total, paymentMethod: s.paymentMethod,
     amountPaid: s.amountPaid, changeDue: s.changeDue, status: s.status || 'completed', note: s.note || null,
     createdAt: s.createdAt, voidedAt: s.voidedAt || null
@@ -930,7 +930,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1'],
+    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -1188,7 +1188,14 @@ function checkout_(req) {
   var delivery = deliverySnapshot_(req.delivery, calc);
   if (delivery) { calc.subtotal=r2_(calc.subtotal+delivery.fee); calc.tax=r2_(calc.tax+delivery.tax); calc.total=r2_(calc.total+delivery.fee+delivery.tax); }
   if(req.whatsappConsent===true && waAvailable_() && !waPhone_(delivery?delivery.phone:req.customerPhone)) throw new Error('WhatsApp receipts are unavailable or the number is invalid.');
-  var method = ['cash', 'card', 'upi'].indexOf(req.paymentMethod) >= 0 ? req.paymentMethod : 'cash';
+  var split = null;
+  if (req.paymentMethod === 'split') {
+    if (!req.tableService || delivery) throw new Error('Split billing is available for restaurant tables only.');
+    split = splitCheckoutPlan_(calc.total, lines.map(function(l) {
+      return {productId:l.p.id,qty:l.qty,price:l.p.price,taxRate:l.p.taxRate};
+    }), req.splitSpec);
+  }
+  var method = split ? 'split' : (['cash', 'card', 'upi'].indexOf(req.paymentMethod) >= 0 ? req.paymentMethod : 'cash');
   var paid = method === 'cash' ? Number(req.amountPaid) : calc.total;
   if (!isFinite(paid)) paid = calc.total;
   if (paid + 0.001 < calc.total) throw new Error('Amount received is less than the total due');
@@ -1202,6 +1209,7 @@ function checkout_(req) {
     subtotal: calc.subtotal, discount: calc.discount, tax: calc.tax, total: calc.total,
     paymentMethod: method, amountPaid: paid, changeDue: method === 'cash' ? r2_(paid - calc.total) : 0,
     deliveryData: delivery ? JSON.stringify(delivery) : '',
+    splitData: split ? JSON.stringify(split) : '',
     status: 'completed', note: tableServiceNote_(req.tableService, req.note), voidedAt: null, clientRef: ref
   };
   appendRows_('Sales', [sale]);
@@ -1526,7 +1534,9 @@ function recordSale_(p, opId) {
     invoiceNo = invoiceNo + '-' + String(opId).substring(0, 4).toUpperCase();
     warnings.push('Invoice number already existed, saved as ' + invoiceNo);
   }
-  var method = ['cash', 'card', 'upi'].indexOf(s.paymentMethod) >= 0 ? s.paymentMethod : 'cash';
+  var importedSplit = s.paymentMethod === 'split' ? splitStored_(s.split || s.splitData, s.total) : null;
+  if (s.paymentMethod === 'split' && !importedSplit) throw new Error('Invalid split payment record.');
+  var method = importedSplit ? 'split' : (['cash', 'card', 'upi'].indexOf(s.paymentMethod) >= 0 ? s.paymentMethod : 'cash');
   var saleId = lastId_('Sales') + 1;
   if (s.delivery && s.delivery.status !== 'pending') throw new Error('New delivery must be pending.');
   var sale = {
@@ -1534,7 +1544,8 @@ function recordSale_(p, opId) {
     customerName: str_(s.customerName, 80), customerPhone: str_(s.customerPhone, 24), customerAddress: str_(s.customerAddress, 300), gstSupply: gstSupply_(s.gstSupply),
     deliveryData: s.delivery ? JSON.stringify(deliveryValidate_(s.delivery)) : '',
     subtotal: r2_(Number(s.subtotal) || 0), discount: r2_(Number(s.discount) || 0), tax: r2_(Number(s.tax) || 0),
-    total: r2_(Number(s.total) || 0), paymentMethod: method, amountPaid: r2_(Number(s.amountPaid) || 0),
+    total: r2_(Number(s.total) || 0), splitData: importedSplit ? JSON.stringify(importedSplit) : '',
+    paymentMethod: method, amountPaid: r2_(Number(s.amountPaid) || 0),
     changeDue: r2_(Number(s.changeDue) || 0), status: 'completed', note: str_(s.note, 200), voidedAt: null, clientRef: ref
   };
   appendRows_('Sales', [sale]);
@@ -1660,7 +1671,11 @@ function importBulk_(req) {
   var inP = Array.isArray(req.products) ? req.products : [];
   var inS = Array.isArray(req.sales) ? req.sales : [];
   if (inS.length > 20000) throw new Error('Too many invoices in one import (max 20,000)');
-  inS.forEach(function (sale) { (Array.isArray(sale && sale.items) ? sale.items : []).forEach(saleDeviceSnapshot_); });
+  inS.forEach(function (sale) {
+    if(sale && sale.paymentMethod==='split' && !splitStored_(sale.split || sale.splitData,sale.total))
+      throw new Error('Invalid split payment record.');
+    (Array.isArray(sale && sale.items) ? sale.items : []).forEach(saleDeviceSnapshot_);
+  });
   var out = { productsAdded: 0, productsSkipped: 0, salesAdded: 0, salesSkipped: 0 };
   var iso = new Date().toISOString();
 
@@ -1711,7 +1726,8 @@ function importBulk_(req) {
       customerName: str_(s.customerName, 80), customerPhone: str_(s.customerPhone, 24), customerAddress: str_(s.customerAddress, 300), gstSupply: gstSupply_(s.gstSupply),
       subtotal: r2_(Number(s.subtotal) || 0), discount: r2_(Number(s.discount) || 0), tax: r2_(Number(s.tax) || 0),
       total: r2_(Number(s.total) || 0),
-      paymentMethod: ['cash', 'card', 'upi'].indexOf(s.paymentMethod) >= 0 ? s.paymentMethod : 'cash',
+      paymentMethod: s.paymentMethod === 'split' && splitStored_(s.split || s.splitData, s.total) ? 'split' : (['cash', 'card', 'upi'].indexOf(s.paymentMethod) >= 0 ? s.paymentMethod : 'cash'),
+      splitData: s.paymentMethod === 'split' && splitStored_(s.split || s.splitData, s.total) ? JSON.stringify(splitStored_(s.split || s.splitData, s.total)) : '',
       amountPaid: r2_(Number(s.amountPaid) || 0), changeDue: r2_(Number(s.changeDue) || 0),
       status: voided ? 'voided' : 'completed', note: str_(s.note, 200),
       voidedAt: voided ? (s.voidedAt || t.toISOString()) : null, clientRef: ''
@@ -3030,13 +3046,14 @@ function restaurantManage_(req) {
     var discountType = req.discountType === 'percent' || req.discountType === 'amount' ? req.discountType : 'none';
     var discountValue = Number(req.discountValue) || 0;
     var totals=calcTotals_(lines,discountType,discountValue);
-    if (op==='quote') return {total:totals.total,subtotal:totals.subtotal,tax:totals.tax};
+    if (op==='quote') return {total:totals.total,subtotal:totals.subtotal,tax:totals.tax,
+      splitLines:checked.map(function(l,i){return {productId:l.productId,name:l.name,qty:l.qty,price:lines[i].price,taxRate:lines[i].taxRate};})};
     if (!isFinite(Number(req.expectedTotal)) || r2_(Number(req.expectedTotal))!==r2_(totals.total))
       throw new Error('Prices changed. Review the updated total before settlement.');
     var method=String(req.paymentMethod || '');
-    if (['cash','card','upi'].indexOf(method)<0) throw new Error('Choose a payment method.');
+    if (['cash','card','upi','split'].indexOf(method)<0) throw new Error('Choose a payment method.');
     var result=checkout_({items:checked.map(function(l){return {productId:l.productId,qty:l.qty};}),
-      paymentMethod:method,amountPaid:req.amountPaid,gstSupply:req.gstSupply,
+      paymentMethod:method,amountPaid:req.amountPaid,splitSpec:req.splitSpec,gstSupply:req.gstSupply,
       discountType:discountType,discountValue:discountValue,customerName:req.customerName,
       customerPhone:req.customerPhone,customerAddress:req.customerAddress,whatsappConsent:req.whatsappConsent===true,
       tableService:{table:r.table},clientRef:'restaurant:'+r.id,_actor:req._actor});
@@ -3095,6 +3112,96 @@ function restaurantReservation_(req,cfg) {
   else appendRows_('RestaurantReservations',[r]);
   SpreadsheetApp.flush();
   return {reservation:reservationPublic_(r)};
+}
+
+
+function splitPlan_(total, lines, spec) {
+  const cents = Math.round((Number(total) + Number.EPSILON) * 100);
+  if (!Number.isSafeInteger(cents) || cents < 1 || cents > 100000000000) throw Error("Invalid bill total for splitting.");
+  if (!spec || !["equal","items","custom"].includes(spec.mode) || !Array.isArray(spec.parts) ||
+      spec.parts.length < 2 || spec.parts.length > 10) throw Error("Choose 2 to 10 shares.");
+  const parts = spec.parts.map(p => {
+    if (!p || !["cash","card","upi"].includes(p.method)) throw Error("Choose a payment method for every share.");
+    return {method:p.method,cents:0};
+  });
+  if (spec.mode === "equal") {
+    const base = Math.floor(cents / parts.length), extra = cents % parts.length;
+    parts.forEach((p,i) => {p.cents=base+(i<extra?1:0);});
+  } else if (spec.mode === "custom") {
+    parts.forEach((p,i) => {
+      const n=spec.parts[i].cents;
+      if (!Number.isSafeInteger(n) || n < 1) throw Error("Enter a valid amount for every share.");
+      p.cents=n;
+    });
+  } else {
+    if (!Array.isArray(lines) || !lines.length) throw Error("Missing order items.");
+    const byId=new Map();
+    lines.forEach(l => {
+      const id=Number(l.productId), qty=Number(l.qty), price=Number(l.price), tax=Number(l.taxRate)||0;
+      if (!Number.isSafeInteger(id) || id<1 || byId.has(id) || !Number.isInteger(qty) || qty<1 ||
+          !Number.isFinite(price) || price<0 || !Number.isFinite(tax) || tax<0 || tax>100)
+        throw Error("Invalid order item.");
+      byId.set(id,{qty,used:0,weight:price*(1+tax/100)});
+    });
+    const weights=parts.map((p,i) => {
+      const raw=spec.parts[i].items;
+      if (!Array.isArray(raw) || raw.length>40) throw Error("Assign items to each share.");
+      const seen=new Set(); let weight=0;
+      p.items=raw.map(item => {
+        const id=Number(item.productId), qty=Number(item.qty), l=byId.get(id);
+        if (!l || seen.has(id) || !Number.isInteger(qty) || qty<1) throw Error("Invalid item allocation.");
+        seen.add(id); l.used+=qty;
+        if (l.used>l.qty) throw Error("An item was assigned more than once.");
+        weight+=l.weight*qty;
+        return {productId:id,qty};
+      });
+      return weight;
+    });
+    if ([...byId.values()].some(l=>l.used!==l.qty)) throw Error("Assign every item quantity exactly once.");
+    const sum=weights.reduce((a,b)=>a+b,0);
+    if (!(sum>0)) throw Error("Cannot split a zero-value order by item.");
+    const raw=weights.map(w=>cents*w/sum);
+    parts.forEach((p,i)=>{p.cents=Math.floor(raw[i]);});
+    let left=cents-parts.reduce((a,p)=>a+p.cents,0);
+    const rank=raw.map((v,i)=>({i,frac:v-Math.floor(v)})).sort((a,b)=>b.frac-a.frac||a.i-b.i);
+    for (let j=0;j<left;j++) parts[rank[j].i].cents++;
+  }
+  if (parts.some(p=>p.cents<1) || parts.reduce((a,p)=>a+p.cents,0)!==cents)
+    throw Error("Shares must be positive and add up to the bill total.");
+  return {mode:spec.mode,parts};
+}
+
+function splitStored_(raw,total) {
+  try {
+    const s=typeof raw==="string"?JSON.parse(raw):raw;
+    const cents=Math.round((Number(total)+Number.EPSILON)*100);
+    if (!s || !["equal","items","custom"].includes(s.mode) || !Array.isArray(s.parts) ||
+        s.parts.length<2 || s.parts.length>10 || !Number.isSafeInteger(cents) || cents<1) return null;
+    let sum=0;
+    const parts=s.parts.map(p=>{
+      if (!p || !["cash","card","upi"].includes(p.method) || !Number.isSafeInteger(p.cents) || p.cents<1) throw Error();
+      sum+=p.cents;
+      const out={method:p.method,cents:p.cents};
+      if (s.mode==="items") {
+        if (!Array.isArray(p.items) || p.items.length>40) throw Error();
+        out.items=p.items.map(i=>{
+          if (!Number.isSafeInteger(i.productId) || i.productId<1 || !Number.isInteger(i.qty) || i.qty<1 || i.qty>99) throw Error();
+          return {productId:i.productId,qty:i.qty};
+        });
+      }
+      return out;
+    });
+    return sum===cents?{mode:s.mode,parts}:null;
+  } catch (_) {return null;}
+}
+
+function splitCheckoutPlan_(total,lines,spec) {
+  const split=splitPlan_(total,lines,spec);
+  const expected=spec.expectedCents;
+  if(!Array.isArray(expected) || expected.length!==split.parts.length ||
+     split.parts.some((p,i)=>p.cents!==expected[i]))
+    throw Error("Split amounts changed. Review the shares before recording payment.");
+  return split;
 }
 
 /* Customer links: bearer tokens are hashed at rest, never accepted as staff credentials. */
@@ -3177,7 +3284,7 @@ function sharedInvoiceHtml_(token,signed) {
   var row=function(k,v){return '<p>'+e(k)+': <b>'+m(v)+'</b></p>';};
   var tax=(cg+sg+ig===Math.round(sale.tax*100)&&sale.gstSupply==='intra')?row('CGST',cg/100)+row('SGST',sg/100):(ig===Math.round(sale.tax*100)&&sale.gstSupply==='inter')?row('IGST',ig/100):row(settings.taxLabel||'Tax',sale.tax);
   var tracking=sale.delivery?'<section aria-label="Delivery tracking" style="border:1px solid #d1d5db;padding:12px;margin:16px 0;border-radius:8px"><h2>Delivery tracking</h2><p>Status: <b>'+e(({pending:'Pending',preparing:'Preparing',out:'Out for delivery',delivered:'Delivered'})[sale.delivery.status]||sale.delivery.status)+'</b></p>'+(sale.delivery.zoneName?'<p>Zone: '+e(sale.delivery.zoneName)+'</p>':'')+'<p>Refresh this page to see the latest status.</p></section>':'';
-  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:15px Arial;color:#222;max-width:900px;margin:24px auto;padding:16px}header{border-bottom:3px solid '+colors[0]+';padding:12px;background:'+colors[2]+'}table{border-collapse:collapse;width:100%;margin-top:18px}th{background:'+colors[1]+';color:'+colors[0]+'}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}td{overflow-wrap:anywhere}h1{font-size:24px;color:'+colors[0]+'}.grand{background:'+colors[2]+';color:'+colors[0]+';padding:12px}.summary{text-align:right}.theme-minimal header{border-bottom-width:1px}.theme-emerald header{text-align:right}.theme-modern header{border-radius:4px}@media(max-width:480px){td,th{padding:5px;font-size:12px}}@media print{body{margin:0}tr{break-inside:avoid}thead{display:table-header-group}*{print-color-adjust:exact}}</style></head><body class="theme-'+theme+'"><header><h1>'+e(settings.storeName||'Store')+'</h1><p>'+e(settings.address||'')+'</p><p>'+e(settings.taxId||'')+'</p><h2>'+(gst?'GST Bill':'Receipt')+'</h2><p>'+e(sale.invoiceNo)+' · '+e(invoiceDateTime_(sale.createdAt,settings.invoiceTimezone))+'</p></header>'+tracking+'<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Taxable value</th><th>Tax amount</th></tr></thead><tbody>'+lines+'</tbody></table><section class="summary">'+row('Subtotal',sale.subtotal)+row('Discount',sale.discount)+tax+'<h2 class="grand">Total: '+m(sale.total)+'</h2></section><p>Payment: '+e(sale.paymentMethod)+'</p><p>Use your browser print menu to save a copy.</p></body></html>';
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:15px Arial;color:#222;max-width:900px;margin:24px auto;padding:16px}header{border-bottom:3px solid '+colors[0]+';padding:12px;background:'+colors[2]+'}table{border-collapse:collapse;width:100%;margin-top:18px}th{background:'+colors[1]+';color:'+colors[0]+'}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}td{overflow-wrap:anywhere}h1{font-size:24px;color:'+colors[0]+'}.grand{background:'+colors[2]+';color:'+colors[0]+';padding:12px}.summary{text-align:right}.theme-minimal header{border-bottom-width:1px}.theme-emerald header{text-align:right}.theme-modern header{border-radius:4px}@media(max-width:480px){td,th{padding:5px;font-size:12px}}@media print{body{margin:0}tr{break-inside:avoid}thead{display:table-header-group}*{print-color-adjust:exact}}</style></head><body class="theme-'+theme+'"><header><h1>'+e(settings.storeName||'Store')+'</h1><p>'+e(settings.address||'')+'</p><p>'+e(settings.taxId||'')+'</p><h2>'+(gst?'GST Bill':'Receipt')+'</h2><p>'+e(sale.invoiceNo)+' · '+e(invoiceDateTime_(sale.createdAt,settings.invoiceTimezone))+'</p></header>'+tracking+'<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Taxable value</th><th>Tax amount</th></tr></thead><tbody>'+lines+'</tbody></table><section class="summary">'+row('Subtotal',sale.subtotal)+row('Discount',sale.discount)+tax+'<h2 class="grand">Total: '+m(sale.total)+'</h2></section><p>Payment: '+e(sale.paymentMethod)+'</p>'+(sale.split ? sale.split.parts.map(function(p,i){return '<p>Share '+(i+1)+' · '+e(p.method)+': '+m(p.cents/100)+'</p>';}).join('') : '')+'<p>Use your browser print menu to save a copy.</p></body></html>';
 }
 
 

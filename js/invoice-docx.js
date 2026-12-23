@@ -46,6 +46,7 @@ export function invoiceDocx(sale,items,settings,kind="receipt",logo=null){
  invoiceTaxRows(sale,items,settings.taxLabel||"Tax").map(([label,value])=>para(label+": "+amount(value),{right:true})).join("")+
  para("Grand total: "+amount(sale.total),{right:true,bold:true,size:28,color:accent})+
  para("Payment: "+(sale.paymentMethod||""))+para("Amount paid: "+amount(sale.amountPaid))+
+ (sale.split?.parts||[]).map((p,i)=>para("Share "+(i+1)+" · "+p.method+": "+amount(p.cents/100))).join("")+
  (Number(sale.changeDue)>0?para("Change: "+amount(sale.changeDue)):"")+
  (gst?para("HSN / GST tax summary",{bold:true,color:accent})+hsnSummary(items.map(item=>({sale,item}))).map(r=>para("HSN "+(r.hsn||"not recorded")+" · "+r.rate+"% · Taxable "+amount(r.taxable)+" · "+(r.supply==="intra"?"CGST "+amount(r.cgst)+" / SGST "+amount(r.sgst):r.supply==="inter"?"IGST "+amount(r.igst):"Unclassified tax "+amount(r.unclassified))+" · Total tax "+amount(r.tax),{size:18})).join(""):"")+
  para(settings.receiptFooter||"Thank you for your business.");
