@@ -136,7 +136,7 @@ export function openInvoiceShare(sale,items){
     if(!result || !/^[a-z0-9-]{2,48}$/.test(result.merchant || "") || !/^gw-[a-zA-Z0-9-]{32,150}$/.test(result.token || "")) {
       throw new Error("Branded invoice gateway is not configured. Contact the store administrator.");
     }
-    linkInput.value="https://bills.marvels.pro/#"+result.merchant+"/"+result.token;
+    linkInput.value="https://bill.marvels.pro/#"+result.merchant+"/"+result.token;
     waButton.textContent="Open WhatsApp";
     toast("Customer link created.");
   });
