@@ -93,3 +93,10 @@
 .restaurant-category-add{margin-top:12px}
 .restaurant-category-add .select{flex:1;min-width:150px}
 @media(max-width:600px){.table-management .page-head{align-items:flex-start;flex-direction:column}.restaurant-page-actions{width:100%}.restaurant-page-actions .btn{flex:1}}
+
+/* Keep navigation in the header and order history inside its card. */
+.table-management .restaurant-page-actions{justify-content:flex-end}
+.table-management .restaurant-history{opacity:1;font-size:inherit;min-width:0;gap:12px}
+.table-management .restaurant-history>div{min-width:0;overflow-wrap:anywhere}
+.table-management .restaurant-history:last-child{border-bottom:0;padding-bottom:0}
+@media(max-width:600px){.table-management .restaurant-page-actions{justify-content:flex-start}}
