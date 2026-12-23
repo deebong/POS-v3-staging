@@ -5,12 +5,11 @@ const ctx=vm.createContext({self,URL,caches:{match:async url=>({cached:url})},fe
 vm.runInContext(source,ctx);
 async function navigate(url){let result;handlers.fetch({request:{method:'GET',mode:'navigate',url},respondWith:p=>result=p});return await result;}
 (async()=>{
- for(const page of ['quote.html','demos.html','storefront.html']){
+ for(const page of ['quote.html','demos.html','storefront.html','showcase.html']){
   assert.equal((await navigate('https://example.test/pos/'+page+'?test=1#token')).cached,'https://example.test/pos/'+page);
  }
  assert.equal((await navigate('https://example.test/pos/')).cached,'https://example.test/pos/index.html');
  assert.equal((await navigate('https://example.test/pos/index.html#/pos')).cached,'https://example.test/pos/index.html');
  console.log('Standalone navigation and POS shell routing passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
-
 
