@@ -25,7 +25,7 @@ function shareUrl(url, t) {
 function paper(q) {
   const t=q.totals;
   return `<div class="quote-paper" style="border:1px solid var(--border,#dce4e7);border-radius:12px;padding:18px;background:var(--surface,#fff)">
-    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b style="font-size:1.2em">${esc(q.storeName)}</b><div class="muted">Price quotation � ${esc(q.id)}</div></div>
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b style="font-size:1.2em">${esc(q.storeName)}</b><div class="muted">Price quotation · ${esc(q.id)}</div></div>
     <div class="muted">Valid until ${esc(new Date(q.expiresAt).toLocaleDateString())}</div></div>
     <table class="table" style="margin:12px 0"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th></tr></thead><tbody>
     ${q.items.map(i=>`<tr><td>${esc(i.name)}<div class="muted">${esc(i.sku)}</div></td><td>${Number(i.qty)}</td><td>${money(i.price)}</td></tr>`).join("")}</tbody></table>
@@ -75,7 +75,7 @@ export async function openQuoteList(loadCart) {
       const {quotes}=await request("list");
       if(!m.el.isConnected) return;
       m.body.innerHTML=quotes.length?quotes.map(q=>`<div class="list-row" style="flex-wrap:wrap">
-        <div class="grow"><b>${esc(q.id)}</b><div class="muted">${esc(q.customerName||"Customer")} � ${esc(q.status)} � ${money(q.totals.total)}</div></div>
+        <div class="grow"><b>${esc(q.id)}</b><div class="muted">${esc(q.customerName||"Customer")} · ${esc(q.status)} · ${money((q.responseTotals||q.totals).total)}</div></div>
         <button class="btn btn-outline btn-sm" data-view="${esc(q.id)}">View</button>
       </div>`).join(""):"<p>No quotations yet.</p>";
       m.body.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
@@ -83,7 +83,7 @@ export async function openQuoteList(loadCart) {
         const selected=q.response?.items||q.items;
         const detail=openModal({title:q.response?"Customer selection":"Quotation",sub:q.id,size:"lg",
           body:paper({...q,items:selected,totals:q.responseTotals||q.totals})+
-            (q.response?`<p>${esc(q.response.name||"")} � ${esc(q.response.phone||"")} � ${esc(q.response.note||"")}</p>`:""),
+            (q.response?`<p>${esc(q.response.name||"")} · ${esc(q.response.phone||"")} · ${esc(q.response.note||"")}</p>`:""),
           footer:'<button class="btn btn-outline" data-close-detail>Close</button><button class="btn btn-primary" data-load>Load into billing</button><button class="btn btn-outline" data-rotate>New share link</button><button class="btn btn-outline" data-withdraw>Withdraw</button>'});
         detail.$("[data-close-detail]").onclick=()=>detail.close();
         detail.$("[data-load]").disabled=q.status==="withdrawn" || new Date(q.expiresAt)<=new Date();
