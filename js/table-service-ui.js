@@ -1,3 +1,4 @@
+import { mountTableEditor } from "./pro-settings-editors.js";
 import { backend, getConfig } from "./data/backend.js";
 import { state, saveSettings } from "./store.js";
 import { tableServiceConfig, validateTableService } from "./data/table-service.js";
@@ -7,10 +8,9 @@ export function mountTableService(root) {
   const form = root.querySelector("#tableServiceForm");
   if (!form) return;
   const cfg = tableServiceConfig(state.settings);
-  const enabled = form.elements.namedItem("enabled"), tables = form.elements.namedItem("tables");
+  const enabled = form.elements.namedItem("enabled"), tables = mountTableEditor(form.querySelector("#tableEditor"),cfg.tables);
   const button = form.querySelector("button[type=submit]"), notice = root.querySelector("#tableServiceNotice");
   enabled.checked = cfg.enabled;
-  tables.value = cfg.tables.join("\n");
   const stateHint=root.querySelector("#tableServiceState"), review=root.querySelector("#tableServiceReview");
   const updateState=()=>{
     stateHint.textContent=enabled.checked
@@ -38,7 +38,8 @@ export function mountTableService(root) {
   const ready = getConfig().mode === "local" || state.meta.features.includes("table-service-v1");
   if (!ready) {
     notice.textContent = "Update the connected backend and sync before enabling Table Service.";
-    enabled.disabled = tables.disabled = button.disabled = true;
+    enabled.disabled = button.disabled = true;
+    tables.setDisabled(true);
   }
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -46,7 +47,7 @@ export function mountTableService(root) {
     let value;
     try {
       value = validateTableService({ enabled: enabled.checked,
-        tables: tables.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+        tables: tables.values(),
         menuCategories: menuReady ? [...checks.querySelectorAll("input:checked")].map(x=>x.value) : cfg.menuCategories });
     } catch (err) { toast(err.message, "error"); return; }
     if (state.meta.features.includes("restaurant-orders-v1") && getConfig().mode !== "local") {
