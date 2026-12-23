@@ -2,6 +2,7 @@
 // The Google Apps Script backend (apps-script/Code.gs) mirrors these rules.
 
 export const DEFAULT_SETTINGS = {
+  dashboardStyle: "classic",
   industryClothingEnabled: "true",
   industryComputerEnabled: "true",
   pluginDoorDelivery: "{}",
@@ -238,3 +239,4 @@ export function invoiceLogoSetting(value){
 export function registrationNumber(value) {
   return String(value ?? "").trim().replace(/^(?:GSTIN(?:\s*[:#-]\s*|\s+))+/i, "");
 }
+
