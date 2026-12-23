@@ -32,8 +32,8 @@ function totals(){
     .map(([label,value])=>'<div class="total"><span>'+label+'</span><b>'+fmt(value)+'</b></div>').join("");
 }
 function render(){
-  $("title").textContent=quote.storeName+" � Quotation";
-  $("meta").textContent=quote.id+" � Valid until "+new Date(quote.expiresAt).toLocaleDateString();
+  $("title").textContent=quote.storeName+" · Quotation";
+  $("meta").textContent=quote.id+" · Valid until "+new Date(quote.expiresAt).toLocaleDateString();
   quote.items.forEach(p=>{
     const tr=document.createElement("tr"), name=document.createElement("td"), rate=document.createElement("td"), qty=document.createElement("td");
     name.textContent=p.name; rate.textContent=fmt(p.price);
@@ -53,7 +53,7 @@ $("quoteForm").onsubmit=async e=>{
   $("send").disabled=true;
   try{
     await call("quoteRespond",{items,name:$("name").value,phone:$("phone").value,note:$("note").value,requestId});
-    $("status").textContent="Your request was sent to the store for review. No payment was taken.";
+    $("status").textContent="Your selection was sent to the store for review. No payment was taken.";
     $("lines").querySelectorAll("input").forEach(i=>i.disabled=true);
     $("customerFields").hidden=true;
   }catch(err){$("status").textContent=err.message;$("send").disabled=false;}
