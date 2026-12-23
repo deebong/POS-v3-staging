@@ -2851,7 +2851,7 @@ function waReceiptUrl_(invoice) {
   var cfg=requireBillConfig_(), token='gw-'+Utilities.getUuid()+Utilities.getUuid();
   appendRows_('InvoiceShares',[{tokenHash:authSha_(token),invoiceNo:invoice,kind:'receipt',
     expiresAt:new Date(Date.now()+86400000).toISOString(),revoked:false}]);
-  return 'https://bills.marvels.pro/#'+cfg.merchant+'/'+token;
+  return 'https://bill.marvels.pro/#'+cfg.merchant+'/'+token;
 }
 
 // Run by an authorized time trigger. A transport exception is ambiguous, so it
