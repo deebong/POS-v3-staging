@@ -34,10 +34,24 @@ function paper(q) {
     <p class="muted">Quotation only. No payment received or stock reserved. Final prices and availability are confirmed at billing.</p></div>`;
 }
 function printPaper(q) {
-  const win=window.open("","_blank");
-  if(!win) return toast("Allow a print window to print this quote.","warn");
-  win.document.write(`<!doctype html><html><head><title>Quotation</title><style>body{font:15px system-ui;color:#172b35;padding:28px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.muted{color:#52636b;font-size:12px}</style></head><body>${paper(q)}</body></html>`);
-  win.document.close(); win.focus(); win.print();
+  document.querySelector('.quote-print-sheet')?.remove();
+  const sheet=document.createElement('section');
+  sheet.className='quote-print-sheet';
+  sheet.innerHTML=`<style>
+    .quote-print-sheet{display:none}
+    @media print {
+      body.quote-printing > :not(.quote-print-sheet){display:none!important}
+      body.quote-printing .quote-print-sheet{display:block!important;color:#172b35;background:white;font:14px system-ui;padding:16px}
+      .quote-print-sheet table{width:100%;border-collapse:collapse}
+      .quote-print-sheet th,.quote-print-sheet td{text-align:left;padding:9px;border-bottom:1px solid #ddd}
+      .quote-print-sheet .muted{color:#52636b;font-size:12px}
+    }
+  </style>${paper(q)}`;
+  document.body.appendChild(sheet);
+  document.body.classList.add('quote-printing');
+  const cleanup=()=>{document.body.classList.remove('quote-printing');sheet.remove();};
+  window.addEventListener('afterprint',cleanup,{once:true});
+  try { window.print(); } catch(e) { cleanup(); toast('Printing could not start. Please try again.','warn'); }
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast("Quote link copied."); }
@@ -104,4 +118,5 @@ export async function openQuoteList(loadCart) {
   }
   await draw();
 }
+
 
