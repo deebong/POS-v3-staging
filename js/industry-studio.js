@@ -36,7 +36,7 @@ export function mountIndustryStudio(root) {
       (item.id === "restaurant" ? ' aria-controls="tableServiceForm" aria-expanded="false"' : '') +
       '>' + item.action + glyph("arrow") + '</button>' + (item.id === "computer" ? '<button type="button" class="industry-action" data-warranty>Warranty lookup</button>' : '') + '</article>'
     ).join("") + '</div>';
-  host.insertAdjacentHTML("afterbegin", '<div class="card card-pad" style="margin-bottom:14px"><b>Industry demo studio</b><p class="muted">Explore isolated sample stores and the computer PC builder without changing inventory.</p><a class="btn btn-outline" href="./demos.html#computer" target="_blank" rel="noopener">Open demo studio</a></div>');
+  host.insertAdjacentHTML("afterbegin", '<div class="card card-pad" style="margin-bottom:14px"><b>Industry demo studio</b><p class="muted">Explore isolated sample stores and the computer PC builder without changing inventory.</p><a class="btn btn-outline" href="./showcase.html" target="_blank" rel="noopener">Open demo studio</a></div>');
   const restaurant = host.querySelector('[data-industry="restaurant"]');
   const clothing = host.querySelector('[data-industry="clothing"]');
   const computer = host.querySelector('[data-industry="computer"]');
@@ -72,3 +72,4 @@ export function mountIndustryStudio(root) {
   updateStatus();
   return () => window.removeEventListener("settings:changed", updateStatus);
 }
+
