@@ -12,15 +12,16 @@ function render(message="") {
   const cfg=tableServiceConfig(state.settings);
   root.innerHTML=`<div class="table-management view-enter">
     <div class="page-head"><div><h2>Table management</h2><p class="muted">Monitor tables and open orders in the main billing screen.</p></div>
-    <button class="btn btn-outline" data-action="refresh">Refresh</button></div>
+    <div class="restaurant-page-actions"><button class="btn btn-outline" data-action="refresh">Refresh</button>${state.meta.features.includes("restaurant-kitchen-v1") ? '<a class="btn btn-outline" href="#/kitchen">Open kitchen board</a>' : ""}</div></div>
     ${!cfg.enabled ? '<div class="card card-pad"><b>Table Service is paused</b><p class="muted">Existing orders can still be completed. New table orders are disabled.</p></div>' : ""}
     ${message ? `<p class="muted">${esc(message)}</p>` : ""}
-    ${state.meta.features.includes("restaurant-kitchen-v1") ? '<p><a class="btn btn-outline" href="#/kitchen">Open kitchen board</a></p>' : ""}
     <section class="card card-pad"><h3>Tables</h3><div class="restaurant-tiles">${cfg.tables.filter(t=>cfg.enabled || orders.some(o=>o.status==="open" && o.table===t)).map(t=>{
       const order=orders.find(o=>o.status==="open" && o.table===t);
-      return `<a class="restaurant-tile ${order?"occupied":""}" href="#/pos?table=${encodeURIComponent(t)}"><b>${esc(t)}</b><span>${order?"Open order":"Available"}</span><small>Open in billing →</small></a>${order && state.meta.features.includes("restaurant-pause-v1") && ["admin","manager"].includes(currentStaff()?.role) ? `<button class="btn btn-outline btn-sm" data-cancel="${esc(order.id)}">Cancel order</button>` : ""}`;
+      return `<article class="restaurant-table-card">
+        <a class="restaurant-tile ${order?"occupied":""}" href="#/pos?table=${encodeURIComponent(t)}"><b>${esc(t)}</b><span>${order?"Open order":"Available"}</span><small>Open in billing →</small></a>
+        ${order && state.meta.features.includes("restaurant-pause-v1") && ["admin","manager"].includes(currentStaff()?.role) ? `<div class="restaurant-table-actions"><button class="btn btn-outline btn-sm" data-cancel="${esc(order.id)}">Cancel order</button></div>` : ""}</article>`;
     }).join("")}</div></section>
-    ${state.meta.features.includes("restaurant-reservations-v1") ? '<p><a class="btn btn-outline" href="#/reservations">Table reservations</a></p>' : ""}
+    ${state.meta.features.includes("restaurant-reservations-v1") ? '<div class="restaurant-section-actions"><a class="btn btn-outline" href="#/reservations">Table reservations</a></div>' : ""}
     <section class="card card-pad"><h3>Recent orders</h3>${orders.filter(o=>o.status!=="open").map(o=>
       `<div class="restaurant-history"><div><b>${esc(o.table)}</b><small>${esc(o.status)} · ${esc(o.invoiceNo || "")}</small></div>
       ${o.invoiceNo?`<button class="btn btn-outline btn-sm" data-invoice="${esc(o.invoiceNo)}">View invoice</button>`:""}</div>`).join("") || '<p class="muted">No recent orders.</p>'}</section></div>`;
