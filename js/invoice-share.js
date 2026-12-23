@@ -94,6 +94,7 @@ export function openInvoiceShare(sale,items){
   const remote=async(action,kind,hours)=>{
     const cfg=getConfig();
     if(cfg.mode==="local"||!navigator.onLine)throw new Error("Connect to Google Sheets and synchronize the invoice first.");
+    if(action==="createInvoiceShare" && isDirectUrl(cfg.url)) throw new Error("Branded invoice links require the configured Apps Script gateway.");
     const url=new URL(cfg.url);
     if(!isDirectUrl(cfg.url) && (url.protocol!=="https:"||url.hostname!=="script.google.com"||!url.pathname.endsWith("/exec")))throw new Error("A deployed Apps Script /exec URL is required.");
     await ensureOnlineStaffAuth();
@@ -132,17 +133,10 @@ export function openInvoiceShare(sale,items){
   const createLink=()=>mutateLinks("createInvoiceShare","Generating link…",({result,url})=>{
     url.search="";
     url.hash="";
-    if(/^ds-[a-f0-9]{64}[.][a-f0-9]{64}$/.test(result.token) && isDirectUrl(getConfig().url)) {
-      url.pathname=url.pathname.replace(/pos-api[.]php$/, "invoice.php");
-      url.searchParams.set("token",result.token);
-      linkInput.value=url.href;
-    }else if(result.merchant){
-      if(!/^[a-z0-9-]{2,48}$/.test(result.merchant)||!/^gw-[a-zA-Z0-9-]{32,150}$/.test(result.token))throw new Error("Invalid invoice link.");
-      linkInput.value="https://bill.marvels.pro/#"+result.merchant+"/"+result.token;
-    }else{
-      url.searchParams.set("invoiceShare",result.token);
-      linkInput.value=url.href;
+    if(!result || !/^[a-z0-9-]{2,48}$/.test(result.merchant || "") || !/^gw-[a-zA-Z0-9-]{32,150}$/.test(result.token || "")) {
+      throw new Error("Branded invoice gateway is not configured. Contact the store administrator.");
     }
+    linkInput.value="https://bills.marvels.pro/#"+result.merchant+"/"+result.token;
     waButton.textContent="Open WhatsApp";
     toast("Customer link created.");
   });
