@@ -148,6 +148,7 @@ var ACTIONS = {
   authDirectory: authDirectory_,
   installationStatus: installationStatus_,
   initialize: initializeInstallation_,
+  billGatewayManage: billGatewayManage_,
   auditAppend: auditAppend_,
   saveProduct: function (r) { return withLock_(function () { return saveProduct_(r); }); },
   updateProductTax: function(r){authRequireRole_(r,'manager');return withLock_(function(){return updateProductTax_(r);});},
@@ -314,7 +315,7 @@ function requireActionAuth_(req) {
   var action = String(req.action || '');
   var roles = {
     bootstrap: 'cashier', getSale: 'cashier', procurementBootstrap: 'manager', restaurantManage: 'cashier',
-    updateProductTax: 'manager', createInvoiceShare: 'cashier', revokeInvoiceShares: 'cashier',
+    billGatewayManage: 'admin', updateProductTax: 'manager', createInvoiceShare: 'cashier', revokeInvoiceShares: 'cashier',
     saveProduct: 'manager', deleteProduct: 'manager', adjustStock: 'manager', importProducts: 'manager',
     loyaltyManage: 'manager', whatsappManage: 'admin', shopManage: 'admin', updateDelivery: 'cashier', checkout: 'cashier', voidSale: 'manager', saveSettings: 'admin', importBulk: 'manager',
     uploadImage: 'manager', saveCustomer: 'cashier', backupStatus: 'admin', backupSetup: 'admin',
@@ -3318,6 +3319,15 @@ function requireBillConfig_(){
 }
 // Only a validated installation or an authenticated share request calls this.
 // Persist the signing key before registration so retries preserve the identity.
+// Administrative recovery for an installation whose first registration failed.
+// Status never returns the signing key or the deployment URL.
+function billGatewayManage_(req) {
+  authRequireRole_(req,'admin');
+  if (req.operation==='retry') {
+    requireBillConfig_();
+  } else if (req.operation!=='status') throw new Error('Unknown gateway operation.');
+  return { configured:!!billConfig_() };
+}
 function ensureBillConfig_() {
   var existing=billConfig_();
   if(existing)return existing;
