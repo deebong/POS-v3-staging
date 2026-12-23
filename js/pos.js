@@ -420,16 +420,16 @@ async function openPayment() {
   if (!items.length) return toast("Add items to the cart first", "warn");
   const calc = totals();
   const tableOrder=S.tableOrder;
-  const tableLines=tableOrder ? S.cart.map(l=>({productId:l.productId,qty:l.qty})) : null;
-  let splitLines=[], splitDraft=null;
+  const counterKitchen=!tableOrder && tableConfig().enabled && items.every(({p})=>tableConfig().menuCategories.includes(p.category));
+  const counterOrder=counterKitchen ? {id:"counter-"+crypto.randomUUID(),table:"Counter",version:0} : null;
+  const tableLines=(tableOrder || counterOrder) ? S.cart.map(l=>({productId:l.productId,qty:l.qty})) : null;
+  let splitDraft=null;
+  // Render immediately from the current cart. Settlement revalidates prices, stock,
+  // revision and split amounts on the server before recording payment.
+  const splitLines=(tableOrder || counterOrder) ? items.map(({l,p})=>({productId:l.productId,name:p.name,qty:l.qty,price:p.price,taxRate:p.taxRate})) : [];
   if (tableOrder) {
-    if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the updated restaurant backend before taking payment.", "warn");
-    if (!state.meta.features?.includes("restaurant-draft-billing-v1")) return toast("Update the restaurant backend and sync before taking table payment.", "warn");
-    try {
-      const q=await tableRequest("quoteDraft",tableOrder,{lines:tableLines,billingContext:billingContext(),discountType:S.discount.type,discountValue:S.discount.value});
-      if (Math.abs(q.total-calc.total)>0.009) return toast("Table prices changed. Refresh and review the order.", "warn");
-      splitLines=q.splitLines || [];
-    } catch(e) { return toast(e.message || "Could not verify the table total.", "error"); }
+    if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the restaurant backend before taking payment.", "warn");
+    if (!state.meta.features?.includes("restaurant-auto-kitchen-v1")) return toast("Update the restaurant backend and sync before taking table payment.", "warn");
   }
   let total = calc.total;
   const deliveryEnabled=pluginConfig(state.settings).enabled;
@@ -489,7 +489,7 @@ async function openPayment() {
     }
     modal.body.innerHTML = `
       <div class="pay-total"><div class="lbl">Amount due</div><div class="amt">${money(total)}</div></div>
-      ${tableOrder ? `<div class="pay-note"><b>${esc(tableOrder.table)}</b> · Dine-in</div>` : ""}
+      ${tableOrder || (counterKitchen && fulfil==="counter") ? `<div class="pay-note"><b>${esc(tableOrder?.table || "Counter")}</b> · Restaurant order<br><small>Unsent items will be queued for the kitchen when payment is recorded.</small></div>` : ""}
       ${deliveryEnabled && !tableOrder ? `<div class="field"><label for="payFulfil">Fulfilment</label><select class="select" id="payFulfil"><option value="counter" ${fulfil==="counter"?"selected":""}>Counter</option><option value="delivery" ${fulfil==="delivery"?"selected":""}>Door Delivery</option></select></div>` : ""}
       ${fulfil==="delivery" ? `${pluginConfig(state.settings).zones.length?`<div class="field"><label for="payZone">Delivery zone</label><select class="select" id="payZone">${pluginConfig(state.settings).zones.map(z=>`<option value="${esc(z.id)}" ${delivery.zoneId===z.id?"selected":""}>${esc(z.name)} — ${money(z.fee)}</option>`).join("")}</select></div>`:""}<div class="field"><label>Delivery name<input class="input" data-delivery-field="name" maxlength="80" value="${esc(delivery.name)}"></label></div><div class="field"><label>Phone<input class="input" data-delivery-field="phone" type="tel" maxlength="24" value="${esc(delivery.phone)}"></label></div><div class="field"><label>Delivery address<textarea class="input" data-delivery-field="address" maxlength="300">${esc(delivery.address)}</textarea></label></div><div class="field"><label>Instructions (optional)<input class="input" data-delivery-field="instructions" maxlength="200" value="${esc(delivery.instructions)}"></label></div><p class="muted">Delivery fee ${money(quote.fee)} + tax ${money(quote.tax)}</p>` : ""}
       <div class="segmented full" id="payMethods" style="margin-bottom:16px">
@@ -596,10 +596,11 @@ async function openPayment() {
     busy = true;
     const restore=setButtonBusy(confirmBtn,"Processing…");
     try {
-      if (tableOrder) {
+      if (tableOrder || (counterKitchen && fulfil==="counter")) {
+        if (!tableOrdersAvailable(state.meta) || !state.meta.features?.includes("restaurant-auto-kitchen-v1")) throw Error("Connect and update the restaurant backend before recording this kitchen order.");
         const plan=method==="split" ? splitPlan(total,splitLines,splitDraft) : null;
         const splitSpec=plan ? {...splitDraft,expectedCents:plan.parts.map(p=>p.cents)} : undefined;
-        const result=await tableRequest("settleDraft",tableOrder,{
+        const result=await tableRequest(tableOrder?"settleDraft":"settleCounter",tableOrder || counterOrder,{
           lines:tableLines,billingContext:billingContext(),
           expectedTotal:total,discountType:S.discount.type,discountValue:S.discount.value,
           customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address,
@@ -607,6 +608,7 @@ async function openPayment() {
           paymentMethod:method,amountPaid:method==="cash"?received():total,splitSpec,whatsappConsent
         });
         if (!result?.invoiceNo) throw Error("Settlement was not confirmed. Reopen the table before retrying.");
+        if(result.kitchenQueued) toast("Kitchen ticket queued.", "success");
         modal.close(); resetOrder(); syncInputs(); renderCats(); changed();
         try {
           await refreshData();
@@ -654,7 +656,7 @@ async function openPayment() {
 
 /* ---------- hold / recall ---------- */
 function holdOrder() {
-  if (tableMode()) return toast("Use Save table order to park this order.", "warn");
+  if (tableMode()) return toast("Use Hold order to park this table order.", "warn");
   const items = cartItems();
   if (!items.length) return toast("Nothing to hold", "warn");
   const calc = totals();
