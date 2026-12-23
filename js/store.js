@@ -2,6 +2,7 @@
 // (demo/localStorage or Google Sheets) — views never talk to a backend directly.
 import { backend, getConfig } from "./data/backend.js";
 import { DEFAULT_SETTINGS, versionAtLeast } from "./data/logic.js";
+import { normalizePaymentMethod } from "./data/split-billing.js";
 
 export { isWeighed } from "./data/logic.js";
 
@@ -57,7 +58,7 @@ function ingest(d) {
   }
   state.sales = (d.sales || []).map((sale) => ({
     ...sale,
-    paymentMethod: ["cash", "card", "upi"].includes(sale.paymentMethod) ? sale.paymentMethod : "cash",
+    paymentMethod: normalizePaymentMethod(sale.paymentMethod),
   })).map(withCount);
   sortSales();
   state.meta.spreadsheetUrl = d.spreadsheetUrl || "";

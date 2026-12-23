@@ -94,3 +94,7 @@ export function tenderAmount(sale,method) {
   return split ? split.parts.filter(p=>p.method===method).reduce((n,p)=>n+p.cents,0)/100 : 0;
 }
 
+
+export function normalizePaymentMethod(method) {
+  return ["cash","card","upi","split"].includes(method) ? method : "cash";
+}
