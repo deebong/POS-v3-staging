@@ -2701,7 +2701,7 @@ function shopInvoice_(r) {
     var cfg=billConfig_(), token=(cfg?'gw-':'')+Utilities.getUuid()+Utilities.getUuid();
     appendRows_('InvoiceShares',[{tokenHash:authSha_(token),invoiceNo:invoice,kind:'receipt',
       expiresAt:new Date(Date.now()+86400000).toISOString(),revoked:false}]);
-    return {token:token,merchant:cfg?cfg.merchant:null};
+    return {token:token,merchant:cfg.merchant};
   });
 }
 
@@ -2848,14 +2848,12 @@ function waLinkOrder_(orderId,invoice) {
   writeRow_('WhatsAppOutbox',job._row,job);
 }
 function waReceiptUrl_(invoice) {
-  var cfg=billConfig_(), token=(cfg?'gw-':'')+Utilities.getUuid()+Utilities.getUuid();
+  var cfg=requireBillConfig_(), token='gw-'+Utilities.getUuid()+Utilities.getUuid();
   appendRows_('InvoiceShares',[{tokenHash:authSha_(token),invoiceNo:invoice,kind:'receipt',
     expiresAt:new Date(Date.now()+86400000).toISOString(),revoked:false}]);
-  if(cfg)return 'https://bill.marvels.pro/#'+cfg.merchant+'/'+token;
-  var url=ScriptApp.getService().getUrl();
-  if(!url||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))throw new Error('Web app URL unavailable.');
-  return url+'?invoiceShare='+encodeURIComponent(token);
+  return 'https://bills.marvels.pro/#'+cfg.merchant+'/'+token;
 }
+
 // Run by an authorized time trigger. A transport exception is ambiguous, so it
 // is never retried automatically. Only explicit HTTP failures can be retried.
 function processWhatsAppReceipts() {
@@ -3302,6 +3300,11 @@ function billConfig_(){
   if(!merchant||!/^[a-z0-9-]{2,48}$/.test(merchant)||!key||!/^[a-f0-9]{64}$/.test(key))throw new Error('Check invoice gateway configuration.');
   return {merchant:merchant,key:key};
 }
+function requireBillConfig_(){
+  var cfg=billConfig_();
+  if(!cfg)throw new Error('Branded invoice gateway is not configured. Contact the store administrator.');
+  return cfg;
+}
 function gatewayInvoice_(r){
   var cfg=billConfig_();
   if(!cfg||r.merchant!==cfg.merchant||typeof r.timestamp!=='number'||!Number.isInteger(r.timestamp)||
@@ -3326,9 +3329,9 @@ function createInvoiceShare_(req) {
   if([24,168,720].indexOf(hours)<0) throw new Error('Choose a valid expiry.');
   var kind=req.kind==='gst'?'gst':'receipt';
   authBudget_('issue:'+authSha_(String(req._actor.id)),60);
-  var cfg=billConfig_();
-  if(cfg&&req.gatewayVersion!==1)throw new Error('Refresh POS before sharing.');
-  var token=(cfg?'gw-':'')+Utilities.getUuid()+Utilities.getUuid();
+  var cfg=requireBillConfig_();
+  if(req.gatewayVersion!==1)throw new Error('Refresh POS before sharing.');
+  var token='gw-'+Utilities.getUuid()+Utilities.getUuid();
   var expires=new Date(Date.now()+hours*3600000).toISOString();
   appendRows_('InvoiceShares',[{tokenHash:authSha_(token),invoiceNo:hit.sale.invoiceNo,kind:kind,expiresAt:expires,revoked:false}]);
   return {token:token,expiresAt:expires,merchant:cfg?cfg.merchant:null};
