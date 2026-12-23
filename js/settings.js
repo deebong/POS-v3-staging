@@ -224,17 +224,17 @@ export async function mount(el) {
             <div class="table-settings-head"><div class="table-settings-mark" aria-hidden="true">▤</div><div><div class="table-settings-kicker">RESTAURANT TOOLS</div><h4>Table Service</h4><p class="muted">Manage dine-in tables and your menu.</p></div></div>
             <label class="table-settings-toggle"><span><b>Enable Table Service</b><small>Turn on table billing and kitchen workflows.</small></span><input type="checkbox" name="enabled" role="switch"></label>
             <div class="table-settings-hint" role="status" id="tableServiceState"></div>
-            <div class="table-settings-tables"><div class="table-settings-section-title">Dining tables</div><p class="muted">Enter one table name per line. Tables with open orders or upcoming reservations cannot be removed.</p>
-            <div class="field"><label for="tableNames">Table names</label><textarea id="tableNames" class="input" name="tables" rows="3" maxlength="1700" placeholder="Table 1&#10;Table 2"></textarea></div></div>
+            <div class="table-settings-tables"><div class="table-settings-section-title">Dining tables</div><p class="muted">Add individual tables or generate a numbered set. Tables with open orders or upcoming reservations cannot be removed.</p>
+            <div id="tableEditor"></div></div>
             <p class="muted" role="status" id="tableServiceNotice"></p>
             <div class="table-settings-footer"><a class="btn btn-outline" href="#/restaurant" id="tableServiceReview" hidden>Review table orders</a><button class="btn btn-primary" type="submit">Save table settings</button></div>
           </form>
-          <form id="deliveryPluginForm" class="card card-pad pro-panel">
+          <form id="deliveryPluginForm" class="card card-pad pro-panel delivery-settings">
             <h4>Door Delivery</h4>
             <p class="muted">Offer delivery at checkout and track fulfilment. Configure the applicable tax rate with your accountant.</p>
             <label><input type="checkbox" name="enabled"> Enable Door Delivery</label>
             <div class="field"><label>Flat delivery fee (before tax)<input class="input" name="fee" type="number" min="0" max="1000000" step="0.01" required></label></div>
-            <div class="field"><label>Delivery zones (optional, one name | fee per line)<textarea class="input" name="zones" rows="4" maxlength="2000" placeholder="Nearby | 20\nOuter area | 50"></textarea></label><small class="muted">When zones are set, the cashier chooses one at checkout. The flat fee applies when there are no zones.</small></div>
+            <section class="delivery-zone-settings"><h5>Delivery zones <small>Optional</small></h5><p class="muted">Set a name and fee for each area. The cashier selects a zone at checkout. Without zones, the flat fee applies.</p><div id="deliveryZoneEditor"></div></section>
             <div class="field"><label>Minimum goods value after discount, before tax<input class="input" name="minimum" type="number" min="0" max="1000000" step="0.01" required></label></div>
             <div class="field"><label>Delivery tax rate (%)<input class="input" name="taxRate" type="number" min="0" max="100" step="0.01" required></label></div>
             <div class="field"><label>HSN / SAC (optional)<input class="input" name="hsn" maxlength="8" inputmode="numeric"></label></div>
