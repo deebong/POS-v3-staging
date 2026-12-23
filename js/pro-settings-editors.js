@@ -92,7 +92,7 @@ export function mountTableEditor(host, tables) {
       if(!used.has(name.toLocaleLowerCase())) {next.push(name);used.add(name.toLocaleLowerCase());}
     }
     next.forEach(name=>api.append(name));
-    message.textContent=next.length+" tables added. Save settings to apply.";
+    message.textContent=next.length+(next.length===1?" table added.":" tables added.")+" Save settings to apply.";
   };
   return {...api,setDisabled:value=>{
     api.setDisabled(value);
