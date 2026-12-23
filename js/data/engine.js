@@ -552,6 +552,9 @@ export function getSale(db, { invoiceNo, id }) {
 }
 
 export function saveSettings(db, { settings = {} }) {
+  if ("dashboardStyle" in settings && !["classic", "contour", "prism"].includes(settings.dashboardStyle)) {
+    throw new Error("Invalid dashboard style.");
+  }
   for (const key of ["industryClothingEnabled","industryComputerEnabled"])
     if (key in settings && !["true","false"].includes(settings[key])) throw new Error("Invalid industry tool setting.");
   if (typeof settings.pluginDoorDelivery === "string") {
@@ -620,4 +623,5 @@ export function replayOp(db, op) {
     default:
   }
 }
+
 
