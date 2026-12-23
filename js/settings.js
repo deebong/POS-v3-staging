@@ -1,5 +1,6 @@
 import { mountIndustryStudio } from "./industry-studio.js";
 import { mountTableService } from "./table-service-ui.js";
+import { mountBillGatewaySettings } from "./bill-gateway-settings.js";
 import { isDirectUrl } from "./data/direct-config.js";
 // Settings: data storage & sync mode, offline/PWA, backups, store profile, receipt preview
 import { mountPluginSettings } from "./delivery-ui.js";
@@ -1126,6 +1127,7 @@ export async function mount(el) {
     save();
   });
 
+  mountBillGatewaySettings(el);
   renderModes();
   preview();
   renderOffline();
