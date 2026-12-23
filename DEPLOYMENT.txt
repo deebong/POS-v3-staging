@@ -1,0 +1,6 @@
+Marvels POS industry reporting staging candidate
+Source repository: deebong/POS-platform-v3
+Source branch: feature/industry-reporting-controls
+Source commit: 125151298e6eaf07a09340efa5042ddad7bc62a4
+CI run: 51264695407
+Channel: staging; not production
