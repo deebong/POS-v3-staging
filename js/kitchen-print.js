@@ -14,8 +14,8 @@ export function openKitchenPrint(ticket, table, number="") {
     <footer>Kitchen copy · No payment details</footer>
   </article>`;
   const modal=openModal({title:"Kitchen ticket preview",sub:table || ticket.table || "",size:"sm",body:paper,
-    footer:`<button class="btn btn-outline" data-close>Close</button><button class="btn btn-primary" data-print>${icon("printer")} Print ticket</button>`});
-  modal.$("[data-close]").onclick=()=>modal.close();
+    footer:`<button class="btn btn-outline" data-print-close>Close</button><button class="btn btn-primary" data-print>${icon("printer")} Print ticket</button>`});
+  modal.$("[data-print-close]").onclick=()=>modal.close();
   modal.$("[data-print]").onclick=()=>{
     document.getElementById("restaurantPrint")?.remove();
     const section=document.createElement("section");section.id="restaurantPrint";section.innerHTML=paper;
