@@ -162,7 +162,7 @@ var ACTIONS = {
   updateDelivery: function(r) { return withLock_(function(){return updateDelivery_(r);}); },
   voidSale: function (r) { return withLock_(function () { return voidSale_(r); }); },
   getSale: getSale_,
-  createInvoiceShare: function(r){ return withLock_(function(){return createInvoiceShare_(r);}); },
+  createInvoiceShare: function(r){ requireBillConfig_(); return withLock_(function(){return createInvoiceShare_(r);}); },
   revokeInvoiceShares: function(r){ return withLock_(function(){return revokeInvoiceShares_(r);}); },
   saveCustomer: function (r) { return withLock_(function () { return saveCustomer_(r); }); },
   saveSettings: function (r) { return withLock_(function () { return saveSettings_(r); }); },
@@ -2887,6 +2887,7 @@ function processWhatsAppReceipts() {
         var order=rows.filter(function(x){return String(x[0])===job.orderId && String(x[10]||'')===job.invoiceNo && x[8]!=='Cancelled';});
         if(order.length!==1)throw new Error('Order unavailable');
       }
+      requireBillConfig_();
       var url=withLock_(function(){return waReceiptUrl_(job.invoiceNo);});
       var body={messaging_product:'whatsapp',to:job.phone,type:'template',template:{name:cfg.template,
         language:{code:cfg.language},components:[{type:'body',parameters:[{type:'text',text:job.invoiceNo},{type:'text',text:url}]}]}};
