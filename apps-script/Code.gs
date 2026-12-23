@@ -81,6 +81,10 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (req.action==='billProvisionProof') {
+      try { return json_({ok:true,proof:billProvisionProof_(req)}); }
+      catch (_) { return json_({ok:false}); }
+    }
     if (['shopCatalog','shopOrder','shopLoginStart','shopLoginVerify','shopAccount','shopLogout','shopInvoice'].indexOf(req.action)>=0) {
       try {
         authBudget_('publicShop',120);
@@ -108,6 +112,12 @@ function doPost(e) {
     // Only the server may attach the authenticated identity used for response scoping.
     req._actor = actor;
     out = handler(req);
+    // Installation has already committed. A temporary gateway outage must not
+    // strand the store; sharing retries registration after staff authentication.
+    if (req.action==='initialize') {
+      try { ensureBillConfig_(); out.gatewayReady=true; }
+      catch (_) { out.gatewayReady=false; }
+    }
     if (actor && actor.role === 'cashier') {
       // A checkout response (including a clientRef retry) must not expose purchase costs.
       ['items','products','saleItems'].forEach(function (field) {
@@ -3296,14 +3306,63 @@ function invoiceShareSale_(req) {
 }
 function billConfig_(){
   var p=PropertiesService.getScriptProperties(), merchant=p.getProperty('BILL_MERCHANT'), key=p.getProperty('BILL_SIGNING_KEY');
-  if(!merchant&&!key)return null;
+  if(!merchant && (!key || /^[a-f0-9]{64}$/.test(key)))return null;
   if(!merchant||!/^[a-z0-9-]{2,48}$/.test(merchant)||!key||!/^[a-f0-9]{64}$/.test(key))throw new Error('Check invoice gateway configuration.');
   return {merchant:merchant,key:key};
 }
 function requireBillConfig_(){
   var cfg=billConfig_();
-  if(!cfg)throw new Error('Branded invoice gateway is not configured. Contact the store administrator.');
+  if(!cfg)cfg=ensureBillConfig_();
   return cfg;
+}
+// Only a validated installation or an authenticated share request calls this.
+// Persist the signing key before registration so retries preserve the identity.
+function ensureBillConfig_() {
+  var existing=billConfig_();
+  if(existing)return existing;
+  var p=PropertiesService.getScriptProperties(), lock=LockService.getScriptLock();
+  lock.waitLock(25000);
+  var key;
+  try {
+    existing=billConfig_();
+    if(existing)return existing;
+    key=p.getProperty('BILL_SIGNING_KEY');
+    if(!key) {
+      key=(Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'').toLowerCase();
+      if(!/^[a-f0-9]{64}$/.test(key))throw new Error('Key generation failed.');
+      p.setProperty('BILL_SIGNING_KEY',key);
+    }
+    if(!/^[a-f0-9]{64}$/.test(key))throw new Error('Invalid gateway key.');
+  } finally { lock.releaseLock(); }
+  var url=ScriptApp.getService().getUrl();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/.test(url||''))
+    throw new Error('Deploy the Apps Script web app before sharing invoices.');
+  try {
+    var response=UrlFetchApp.fetch('https://bill.marvels.pro/register.php',{
+      method:'post',contentType:'application/json',payload:JSON.stringify({deployment:url,key:key}),
+      followRedirects:false,muteHttpExceptions:true
+    });
+    if(response.getResponseCode()!==200)throw new Error();
+    var result=JSON.parse(response.getContentText());
+    if(!result.ok||!/^m-[a-f0-9]{32}$/.test(result.merchant||''))throw new Error();
+    lock.waitLock(25000);
+    try {
+      if(p.getProperty('BILL_SIGNING_KEY')!==key)throw new Error();
+      var merchant=p.getProperty('BILL_MERCHANT');
+      if(merchant&&merchant!==result.merchant)throw new Error();
+      p.setProperty('BILL_MERCHANT',result.merchant);
+      return {merchant:result.merchant,key:key};
+    } finally { lock.releaseLock(); }
+  } catch (_) { throw new Error('Invoice gateway setup is temporarily unavailable. Retry sharing.'); }
+}
+function billProvisionProof_(req) {
+  if(typeof req.challenge!=='string'||!/^[a-f0-9]{64}$/.test(req.challenge))throw new Error();
+  var url=ScriptApp.getService().getUrl();
+  if(typeof req.deployment!=='string'||req.deployment!==url)throw new Error();
+  var key=PropertiesService.getScriptProperties().getProperty('BILL_SIGNING_KEY');
+  if(!key||!/^[a-f0-9]{64}$/.test(key))throw new Error();
+  return authHex_(Utilities.computeHmacSha256Signature(
+    ['bill-provision-v1',url,req.challenge].join('\n'),key,Utilities.Charset.UTF_8));
 }
 function gatewayInvoice_(r){
   var cfg=billConfig_();
@@ -3374,5 +3433,6 @@ function sharedInvoiceHtml_(token,signed) {
   var tracking=sale.delivery?'<section aria-label="Delivery tracking" style="border:1px solid #d1d5db;padding:12px;margin:16px 0;border-radius:8px"><h2>Delivery tracking</h2><p>Status: <b>'+e(({pending:'Pending',preparing:'Preparing',out:'Out for delivery',delivered:'Delivered'})[sale.delivery.status]||sale.delivery.status)+'</b></p>'+(sale.delivery.zoneName?'<p>Zone: '+e(sale.delivery.zoneName)+'</p>':'')+'<p>Refresh this page to see the latest status.</p></section>':'';
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:15px Arial;color:#222;max-width:900px;margin:24px auto;padding:16px}header{border-bottom:3px solid '+colors[0]+';padding:12px;background:'+colors[2]+'}table{border-collapse:collapse;width:100%;margin-top:18px}th{background:'+colors[1]+';color:'+colors[0]+'}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}td{overflow-wrap:anywhere}h1{font-size:24px;color:'+colors[0]+'}.grand{background:'+colors[2]+';color:'+colors[0]+';padding:12px}.summary{text-align:right}.theme-minimal header{border-bottom-width:1px}.theme-emerald header{text-align:right}.theme-modern header{border-radius:4px}@media(max-width:480px){td,th{padding:5px;font-size:12px}}@media print{body{margin:0}tr{break-inside:avoid}thead{display:table-header-group}*{print-color-adjust:exact}}</style></head><body class="theme-'+theme+'"><header><h1>'+e(settings.storeName||'Store')+'</h1><p>'+e(settings.address||'')+'</p><p>'+e(settings.taxId||'')+'</p><h2>'+(gst?'GST Bill':'Receipt')+'</h2><p>'+e(sale.invoiceNo)+' · '+e(invoiceDateTime_(sale.createdAt,settings.invoiceTimezone))+'</p></header>'+tracking+'<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Taxable value</th><th>Tax amount</th></tr></thead><tbody>'+lines+'</tbody></table><section class="summary">'+row('Subtotal',sale.subtotal)+row('Discount',sale.discount)+tax+'<h2 class="grand">Total: '+m(sale.total)+'</h2></section><p>Payment: '+e(sale.paymentMethod)+'</p>'+(sale.split ? sale.split.parts.map(function(p,i){return '<p>Share '+(i+1)+' · '+e(p.method)+': '+m(p.cents/100)+'</p>';}).join('') : '')+'<p>Use your browser print menu to save a copy.</p></body></html>';
 }
+
 
 
