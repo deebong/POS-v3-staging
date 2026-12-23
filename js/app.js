@@ -6,6 +6,7 @@ import * as inventory from "./inventory.js";
 import * as labels from "./labels.js";
 import * as pos from "./pos.js";
 import * as restaurant from "./restaurant-ui.js";
+import * as kitchen from "./restaurant-kitchen.js";
 import * as reservations from "./restaurant-reservations.js";
 import { tableServiceConfig } from "./data/table-service.js";
 import { initPwa, promptInstall, pwa, renderInstallBar } from "./pwa.js";
@@ -33,6 +34,7 @@ import { $, $$, esc, hydrateIcons, icon, toast } from "./ui.js";
 const routes = {
   dashboard: { title: "Dashboard", sub: () => state.settings.storeName, mod: dashboard },
   restaurant: { title: "Restaurant tables", sub: () => "Open tables, kitchen tickets and settlement", mod: restaurant },
+  kitchen: { title: "Kitchen board", sub: () => "Prepare and track restaurant tickets", mod: kitchen },
   reservations: { title: "Table reservations", sub: () => "Plan table bookings and arrivals", mod: reservations },
   pos: { title: "POS / Billing", sub: () => "F2 search · F4 scan · F8 hold · F9 pay", mod: pos },
   inventory: { title: "Inventory", sub: () => "Products, stock levels & product codes", mod: inventory },
@@ -56,6 +58,7 @@ const NAV_PERMISSION = {
   pos: "pos",
   restaurant: "pos",
   reservations: "pos",
+  kitchen: "pos",
   inventory: "inventory",
   labels: "labels",
   sales: "sales",
@@ -92,7 +95,7 @@ async function navigate() {
   }
   // Route authorization must run before a page module is mounted. Hiding navigation
   // links alone is not an access control: users can type a route hash directly.
-  if (["restaurant","reservations"].includes(key) && !tableServiceConfig(state.settings).enabled) {
+  if (["restaurant","reservations","kitchen"].includes(key) && !tableServiceConfig(state.settings).enabled) {
     toast("Enable Table Service in Settings first.", "warn"); location.hash = "#/pos"; return;
   }
   if (!can(requiredPermission)) {
@@ -108,7 +111,7 @@ async function navigate() {
 
   $$("a[data-route]", document.getElementById("nav")).forEach((a) => {
     const routePermission = NAV_PERMISSION[a.dataset.route] || a.dataset.route;
-    a.style.display = can(routePermission) && (a.dataset.route !== "restaurant" || tableServiceConfig(state.settings).enabled) ? "" : "none";
+    a.style.display = can(routePermission) && (!["restaurant","kitchen"].includes(a.dataset.route) || tableServiceConfig(state.settings).enabled) && (a.dataset.route !== "kitchen" || state.meta.features.includes("restaurant-kitchen-v1")) ? "" : "none";
     a.classList.toggle("active", a.dataset.route === key);
   });
 
@@ -448,6 +451,8 @@ async function init() {
   window.addEventListener("settings:changed", () => {
     const link = document.querySelector('a[data-route="restaurant"]');
     if (link) link.style.display = can("pos") && tableServiceConfig(state.settings).enabled ? "" : "none";
+    const kitchenLink = document.querySelector('a[data-route="kitchen"]');
+    if (kitchenLink) kitchenLink.style.display = can("pos") && tableServiceConfig(state.settings).enabled && state.meta.features.includes("restaurant-kitchen-v1") ? "" : "none";
     applyBrand(); applyLanguage(document, state.settings.language); });
   window.addEventListener("language:preview", (e) => applyLanguage(document, e.detail?.language || "en"));
   window.addEventListener("staff:switched", () => {

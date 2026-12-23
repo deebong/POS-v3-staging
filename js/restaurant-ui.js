@@ -12,6 +12,7 @@ function render(message="") {
     <div class="page-head"><div><h2>Table management</h2><p class="muted">Monitor tables and open orders in the main billing screen.</p></div>
     <button class="btn btn-outline" data-action="refresh">Refresh</button></div>
     ${message ? `<p class="muted">${esc(message)}</p>` : ""}
+    ${state.meta.features.includes("restaurant-kitchen-v1") ? '<p><a class="btn btn-outline" href="#/kitchen">Open kitchen board</a></p>' : ""}
     <section class="card card-pad"><h3>Tables</h3><div class="restaurant-tiles">${cfg.tables.map(t=>{
       const order=orders.find(o=>o.status==="open" && o.table===t);
       return `<a class="restaurant-tile ${order?"occupied":""}" href="#/pos?table=${encodeURIComponent(t)}"><b>${esc(t)}</b><span>${order?"Open order":"Available"}</span><small>Open in billing →</small></a>`;

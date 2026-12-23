@@ -930,7 +930,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1'],
+    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -2990,6 +2990,8 @@ function restaurantManage_(req) {
       .sort(function(a,b){return String(b.updatedAt).localeCompare(String(a.updatedAt));}).slice(0,20);
     return {orders:open.concat(recent).map(restaurantPublic_)};
   }
+  if (op==='kitchen.list') return kitchenList_(orders,req);
+  if (op==='kitchen.update') return kitchenUpdate_(orders,req);
   var id=restaurantId_(req.id), opId=restaurantId_(req.operationId || req.id);
   var r=orders.find(function(o){return o.id===id;});
   if (op==='save' && !r) {
@@ -3030,7 +3032,7 @@ function restaurantManage_(req) {
     var changes=restaurantChanges_(r.lines,r.sent);
     if (!changes.length) throw new Error('There are no changes to send to the kitchen.');
     if (r.tickets.length>=30) throw new Error('Ticket limit reached for this order.');
-    r.tickets.push({id:opId,at:new Date().toISOString(),actor:req._actor.name,changes:changes});
+    r.tickets.push({id:opId,at:new Date().toISOString(),actor:req._actor.name,changes:changes,kitchenStatus:'queued',kitchenRevision:0,kitchenEvents:[]});
     r.sent={}; r.lines.forEach(function(l){r.sent[l.productId]={qty:l.qty,name:l.name};});
   } else if (op==='cancel') {
     authRequireRole_(req,'manager');
@@ -3202,6 +3204,52 @@ function splitCheckoutPlan_(total,lines,spec) {
      split.parts.some((p,i)=>p.cents!==expected[i]))
     throw Error("Split amounts changed. Review the shares before recording payment.");
   return split;
+}
+
+/* Kitchen board projections use the existing order ticket history. */
+function kitchenTicketView_(order,ticket) {
+  var status=ticket.kitchenStatus || (order.status==='open'?'queued':'ready');
+  return {orderId:order.id,table:order.table,id:ticket.id,at:ticket.at,
+    changes:ticket.changes || [],status:status,revision:Number(ticket.kitchenRevision)||0,
+    updatedAt:ticket.kitchenUpdatedAt || ticket.at};
+}
+function kitchenList_(orders,req) {
+  var offset=Number(req.offset || 0);
+  if (!Number.isSafeInteger(offset) || offset<0 || offset>1000000) throw new Error('Invalid kitchen page.');
+  var since=Date.now()-24*60*60*1000, rows=[];
+  orders.forEach(function(order){
+    order.tickets.forEach(function(ticket){
+      var row=kitchenTicketView_(order,ticket);
+      if (row.status!=='ready' || new Date(row.updatedAt).getTime()>=since) rows.push(row);
+    });
+  });
+  var rank={queued:0,preparing:1,ready:2};
+  rows.sort(function(a,b){return (rank[a.status]-rank[b.status]) ||
+    String(a.at).localeCompare(String(b.at)) || a.id.localeCompare(b.id);});
+  return {tickets:rows.slice(offset,offset+100),nextOffset:offset+100<rows.length?offset+100:null};
+}
+function kitchenUpdate_(orders,req) {
+  var orderId=restaurantId_(req.id), ticketId=restaurantId_(req.ticketId), opId=restaurantId_(req.operationId);
+  var order=orders.find(function(o){return o.id===orderId;});
+  if (!order) throw new Error('Kitchen order not found.');
+  var ticket=order.tickets.find(function(t){return t.id===ticketId;});
+  if (!ticket) throw new Error('Kitchen ticket not found.');
+  var events=Array.isArray(ticket.kitchenEvents)?ticket.kitchenEvents:[];
+  var previous=events.find(function(e){return e.id===opId;});
+  if (previous) {
+    if (previous.status!==req.status) throw new Error('Kitchen operation ID was reused.');
+    return {ticket:kitchenTicketView_(order,ticket)};
+  }
+  var view=kitchenTicketView_(order,ticket);
+  if (!Number.isSafeInteger(Number(req.revision)) || Number(req.revision)!==view.revision)
+    throw new Error('This ticket changed at another station. Refresh the board.');
+  var allowed={queued:'preparing',preparing:'ready'};
+  if (!allowed[view.status] || allowed[view.status]!==req.status) throw new Error('Invalid kitchen status change.');
+  ticket.kitchenStatus=req.status; ticket.kitchenRevision=view.revision+1;
+  ticket.kitchenUpdatedAt=new Date().toISOString();
+  ticket.kitchenEvents=events.concat([{id:opId,status:req.status,at:ticket.kitchenUpdatedAt,actor:req._actor.name}]);
+  restaurantWrite_(order);
+  return {ticket:kitchenTicketView_(order,ticket)};
 }
 
 /* Customer links: bearer tokens are hashed at rest, never accepted as staff credentials. */
