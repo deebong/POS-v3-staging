@@ -587,7 +587,7 @@ export async function loginStaff(force = false) {
   return new Promise((resolve) => {
     let completed = false;
     let repairUser = null;
-    let repairPin = "";
+    let repairUsername = "";
     const m = openModal({
       title: "Staff sign in",
       sub: "Enter your POS username and PIN to continue.",
@@ -600,6 +600,8 @@ export async function loginStaff(force = false) {
       const username = m.$("#loginUsername").value.trim().toLowerCase();
       const pin = m.$("#loginPin").value.trim();
       const err = m.$("#loginError");
+      repairUser = null; repairUsername = "";
+      m.$("#loginRepair").style.display = "none";
       if (!username || !pin) { err.textContent = "Enter username and PIN."; return; }
        let user = users.find((u) => u.username === username && u.active);
        // Legacy bootstrap recovery: accept only the exact single default-admin identity.
@@ -608,8 +610,6 @@ export async function loginStaff(force = false) {
          if (bootstrapAdmins.length === 1 && users.length === 1) user = bootstrapAdmins[0];
        }
        const btn = m.$("#loginGo"); if(btn.disabled)return;const restore=setButtonBusy(btn,"Signing in…"); err.textContent = "";
-      repairUser = user;
-      repairPin = pin;
       try {
         if (!user && navigator.onLine && getConfig().mode !== "local") {
           const { onlineLogin } = await import("./auth.js");
@@ -628,7 +628,8 @@ export async function loginStaff(force = false) {
         m.close(); resolve(signed);
       } catch (e) {
         const message = e.message || "Sign-in failed.";
-        if (user && (/^(Invalid username or PIN\.?|This account is temporarily locked\b)/.test(message) || /Google Sheets staff credentials are out of sync/i.test(message)) && getConfig().mode !== "local") {
+        if (user && (/^(Invalid username or PIN\.?|This account is temporarily locked\b)/.test(message) || /Google Sheets staff credentials are out of sync/i.test(message)) && getConfig().mode !== "local" && await verifyPin(user, pin)) {
+          repairUser = user; repairUsername = username;
           // Do not attempt an unauthenticated server staff sync here. authSyncStaff
           // is intentionally protected and would create a circular recovery path.
           // Instead, expose the explicit one-time setup-code recovery.
@@ -646,10 +647,10 @@ export async function loginStaff(force = false) {
       const b = m.$("#loginRepairGo"), code = m.$("#loginSetupCode").value.trim();
       const username = m.$("#loginUsername").value.trim().toLowerCase();
       const pin = m.$("#loginPin").value.trim();
-      const repairTarget = repairUser || users.find((u) => u.username === username);
+      const repairTarget = repairUser && username === repairUsername ? repairUser : null;
       b.disabled = true; m.$("#loginError").textContent = "";
       try {
-        if (!repairTarget || !pin) throw new Error("Enter the same username and PIN, then run the repair.");
+        if (!repairTarget || !pin) throw new Error("Enter your username and PIN, then click Sign in to verify them before repair.");
         const signed = await repairServerBootstrap(code, repairTarget, pin);
         completed = true;
         document.body.classList.remove("auth-locked");
@@ -662,6 +663,12 @@ export async function loginStaff(force = false) {
     };
     m.$("#loginGo").onclick = submit;
     m.$("#loginPin").addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+    m.$("#loginUsername").addEventListener("input", () => {
+      repairUser = null; repairUsername = "";
+      m.$("#loginRepair").style.display = "none";
+      m.$("#loginSetupCode").value = "";
+      m.$("#loginError").textContent = "";
+    });
     m.$("#loginUsername").addEventListener("blur", () => {
       const username = m.$("#loginUsername").value.trim().toLowerCase();
       if (!username || !navigator.onLine || getConfig().mode === "local" || !getConfig().url) return;
