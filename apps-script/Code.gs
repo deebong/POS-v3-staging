@@ -33,13 +33,13 @@
 var API_KEY = ''; // optional shared secret, e.g. 'my-store-key-123'
 var SPREADSHEET_ID = ''; // leave empty when the script is opened from the sheet (Extensions ▸ Apps Script)
 var VERSION = '3.5.2';
-var SCHEMA_REVISION = 'restaurant-reservations-1';
+var SCHEMA_REVISION = 'adaptive-table-1';
 var MAX_CART_LINES = 150;
 
 // Column schema: [name, type]  n = number, s = text, b = true/false, d = date-time
 var SCHEMA = {
   RestaurantReservations: [['id','s'],['table','s'],['guest','s'],['partySize','n'],['startAt','d'],['endAt','d'],['status','s'],['version','n'],['lastOp','s'],['createdAt','d'],['updatedAt','d']],
-  RestaurantOrders: [['id','s'],['table','s'],['status','s'],['version','n'],['lines','s'],['sent','s'],['tickets','s'],['invoiceNo','s'],['lastOp','s'],['createdAt','d'],['updatedAt','d']],
+  RestaurantOrders: [['id','s'],['table','s'],['status','s'],['version','n'],['lines','s'],['sent','s'],['tickets','s'],['invoiceNo','s'],['lastOp','s'],['createdAt','d'],['updatedAt','d'],['billingContext','s']],
   InvoiceShares: [['tokenHash','s'],['invoiceNo','s'],['kind','s'],['expiresAt','d'],['revoked','b']],
   Products: [['id', 'n'], ['sku', 's'], ['barcode', 's'], ['name', 's'], ['nameTa', 's'], ['category', 's'], ['emoji', 's'], ['unit', 's'],
     ['price', 'n'], ['cost', 'n'], ['taxRate', 'n'], ['stock', 'n'], ['reorderLevel', 'n'], ['isActive', 'b'],
@@ -930,7 +930,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1'],
+    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -2916,7 +2916,8 @@ function restaurantRead_() {
     return {id:r.id, table:r.table, status:r.status, version:r.version,
       lines:restaurantJson_(r.lines,[]), sent:restaurantJson_(r.sent,{}),
       tickets:restaurantJson_(r.tickets,[]), invoiceNo:r.invoiceNo || '',
-      lastOp:r.lastOp || '', createdAt:r.createdAt, updatedAt:r.updatedAt, _row:r._row};
+      lastOp:r.lastOp || '', createdAt:r.createdAt, updatedAt:r.updatedAt,
+      billingContext:restaurantJson_(r.billingContext,{}), _row:r._row};
   });
 }
 function restaurantPublic_(r) {
@@ -2925,7 +2926,8 @@ function restaurantPublic_(r) {
 function restaurantWrite_(r) {
   var row={id:r.id,table:r.table,status:r.status,version:r.version,
     lines:JSON.stringify(r.lines),sent:JSON.stringify(r.sent),tickets:JSON.stringify(r.tickets),
-    invoiceNo:r.invoiceNo || '',lastOp:r.lastOp || '',createdAt:r.createdAt,updatedAt:r.updatedAt};
+    invoiceNo:r.invoiceNo || '',lastOp:r.lastOp || '',createdAt:r.createdAt,updatedAt:r.updatedAt,
+    billingContext:JSON.stringify(r.billingContext || {})};
   if (row.lines.length>12000 || row.sent.length>12000 || row.tickets.length>45000)
     throw new Error('Order history is too large. Settle this order before opening another.');
   if (r._row) writeRow_('RestaurantOrders',r._row,row);
@@ -2951,6 +2953,15 @@ function restaurantChanges_(lines,sent) {
     var a=current[id], b=(sent || {})[id], delta=(a?a.qty:0)-(b?b.qty:0);
     return {productId:Number(id),name:a?a.name:b.name,qty:delta};
   }).filter(function(l){return l.qty!==0;});
+}
+function restaurantBillingContext_(raw) {
+  raw=raw || {};
+  var type=raw.discountType==='percent' || raw.discountType==='amount' ? raw.discountType : 'none';
+  var value=Number(raw.discountValue) || 0;
+  if (!isFinite(value) || value<0 || (type==='percent' && value>100)) throw new Error('Invalid discount.');
+  return {discountType:type,discountValue:type==='none'?0:r2_(value),
+    customerName:str_(raw.customerName,80),customerPhone:str_(raw.customerPhone,24),
+    customerAddress:str_(raw.customerAddress,300)};
 }
 function restaurantManage_(req) {
   var cfg=tableServiceConfig_(settingsMap_().pluginTableService || '{"enabled":false,"tables":[]}');
@@ -2997,6 +3008,7 @@ function restaurantManage_(req) {
         throw new Error('This item is not in the restaurant menu. Refresh the menu.');
     });
     r.lines=next;
+    if (req.billingContext) r.billingContext=restaurantBillingContext_(req.billingContext);
     r.lastOp=opId;
   } else if (op==='ticket') {
     var changes=restaurantChanges_(r.lines,r.sent);
@@ -3015,7 +3027,9 @@ function restaurantManage_(req) {
       var p=products.find(function(p){return Number(p.id)===l.productId;});
       return {price:p.price,qty:l.qty,taxRate:p.taxRate};
     });
-    var totals=calcTotals_(lines,'none',0);
+    var discountType = req.discountType === 'percent' || req.discountType === 'amount' ? req.discountType : 'none';
+    var discountValue = Number(req.discountValue) || 0;
+    var totals=calcTotals_(lines,discountType,discountValue);
     if (op==='quote') return {total:totals.total,subtotal:totals.subtotal,tax:totals.tax};
     if (!isFinite(Number(req.expectedTotal)) || r2_(Number(req.expectedTotal))!==r2_(totals.total))
       throw new Error('Prices changed. Review the updated total before settlement.');
@@ -3023,6 +3037,8 @@ function restaurantManage_(req) {
     if (['cash','card','upi'].indexOf(method)<0) throw new Error('Choose a payment method.');
     var result=checkout_({items:checked.map(function(l){return {productId:l.productId,qty:l.qty};}),
       paymentMethod:method,amountPaid:req.amountPaid,gstSupply:req.gstSupply,
+      discountType:discountType,discountValue:discountValue,customerName:req.customerName,
+      customerPhone:req.customerPhone,customerAddress:req.customerAddress,whatsappConsent:req.whatsappConsent===true,
       tableService:{table:r.table},clientRef:'restaurant:'+r.id,_actor:req._actor});
     r.status='paid'; r.invoiceNo=result.sale.invoiceNo;
   } else throw new Error('Unknown restaurant operation.');
