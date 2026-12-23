@@ -930,7 +930,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1', 'restaurant-draft-billing-v1'],
+    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1', 'restaurant-draft-billing-v1', 'restaurant-auto-kitchen-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -1345,6 +1345,7 @@ function tableServiceConfig_(value) {
   return result;
 }
 function tableServiceNote_(selection, note, allowSuspendedTable) {
+  if(allowSuspendedTable==='counter') return 'Restaurant counter';
   if(selection==null) return str_(note,200);
   var cfg=tableServiceConfig_(settingsMap_().pluginTableService || '{"enabled":false,"tables":[]}');
   if((!cfg.enabled && !allowSuspendedTable) || typeof selection.table!=='string' || cfg.tables.indexOf(selection.table)<0)
@@ -2979,12 +2980,25 @@ function restaurantBillingContext_(raw) {
     customerName:str_(raw.customerName,80),customerPhone:str_(raw.customerPhone,24),
     customerAddress:str_(raw.customerAddress,300)};
 }
+// Queue only the preparation delta. The caller writes the order after a successful checkout.
+function restaurantQueuePaid_(r, actor) {
+  var changes=restaurantChanges_(r.lines,r.sent);
+  if (!changes.length) return false;
+  if (r.tickets.length>=30) throw new Error('Ticket limit reached for this order. Review kitchen tickets before payment.');
+  var id=authSha_('auto-kitchen:'+r.id).slice(0,32);
+  if (r.tickets.some(function(t){return t.id===id;})) throw new Error('Kitchen ticket already exists. Refresh the order.');
+  r.tickets.push({id:id,at:new Date().toISOString(),actor:actor || '',changes:changes,
+    kitchenStatus:'queued',kitchenRevision:0,kitchenEvents:[]});
+  r.sent={}; r.lines.forEach(function(l){r.sent[l.productId]={qty:l.qty,name:l.name};});
+  return true;
+}
 function restaurantManage_(req) {
   var cfg=tableServiceConfig_(settingsMap_().pluginTableService || '{"enabled":false,"tables":[]}');
   if (String(req.operation || '').indexOf('reservation.')===0) return restaurantReservation_(req,cfg);
   var op=String(req.operation || ''), orders=restaurantRead_();
   // Draft quotes never write an order. Draft settlement validates and pays under the same lock.
-  var draft=op==='quoteDraft' || op==='settleDraft';
+  var counter=op==='settleCounter';
+  var draft=op==='quoteDraft' || op==='settleDraft' || counter;
   if (draft) op=op==='quoteDraft'?'quote':'settle';
   if (op==='list') {
     var open=orders.filter(function(o){return o.status==='open';});
@@ -2996,21 +3010,29 @@ function restaurantManage_(req) {
   if (op==='kitchen.update') return kitchenUpdate_(orders,req);
   var id=restaurantId_(req.id), opId=restaurantId_(req.operationId || req.id);
   var r=orders.find(function(o){return o.id===id;});
+  if (counter && (!/^counter-[a-zA-Z0-9-]{20,40}$/.test(id) || (r && r.table!=='Counter')))
+    throw new Error('Invalid counter order.');
   if ((op==='save' || draft) && !r) {
     if (!cfg.enabled) throw new Error('Table Service is paused. Enable it to start new orders.');
     if (Number(req.version)!==0) throw new Error('Order changed. Refresh and try again.');
-    if (/^[\s]*[=+@-]/.test(String(req.table)) || cfg.tables.indexOf(req.table)<0 || orders.some(function(o){return o.status==='open' && o.table===req.table;}))
+    if (!counter && (/^[\s]*[=+@-]/.test(String(req.table)) || cfg.tables.indexOf(req.table)<0 || orders.some(function(o){return o.status==='open' && o.table===req.table;})))
       throw new Error('This table already has an open order or is unavailable. Refresh the table list.');
     var now=new Date().toISOString();
-    r={id:id,table:req.table,status:'open',version:0,lines:[],sent:{},tickets:[],createdAt:now,updatedAt:now};
+    r={id:id,table:counter?'Counter':req.table,status:'open',version:0,lines:[],sent:{},tickets:[],createdAt:now,updatedAt:now};
   } else if (!r) throw new Error('Order not found. Refresh the table list.');
   // Reconcile a checkout that succeeded before the order status was saved.
   if (r.status==='open') {
     var prior=findRows_('Sales','clientRef','restaurant:'+r.id);
     if (prior.length) {
-      r.invoiceNo=readRow_('Sales',prior[0]).invoiceNo; r.status='paid'; r.version++;
+      var sale=readRow_('Sales',prior[0]);
+      // Recover the actual paid lines if checkout succeeded before the order write.
+      r.lines=itemsForSale_(sale.id).filter(function(l){return l.productId>0;})
+        .map(function(l){return {productId:l.productId,qty:l.qty,name:l.name};});
+      if (!r.lines.length) throw new Error('Paid invoice items need administrator recovery.');
+      var recoveredQueued=restaurantQueuePaid_(r,req._actor.name);
+      r.invoiceNo=sale.invoiceNo; r.status='paid'; r.version++;
       r.updatedAt=new Date().toISOString(); restaurantWrite_(r);
-      if (op==='settle') return {order:restaurantPublic_(r),invoiceNo:r.invoiceNo};
+      if (op==='settle') return {order:restaurantPublic_(r),invoiceNo:r.invoiceNo,kitchenQueued:recoveredQueued};
       throw new Error('This order was already settled. Refresh the table list.');
     }
   }
@@ -3019,7 +3041,7 @@ function restaurantManage_(req) {
   if (op==='settle' && r.status==='paid') return {order:restaurantPublic_(r),invoiceNo:r.invoiceNo};
   if (r.status!=='open') throw new Error('This order is already closed.');
   if (Number(req.version)!==r.version) throw new Error('Another counter changed this order. Refresh before editing.');
-  if (cfg.tables.indexOf(r.table)<0) throw new Error('This table is no longer configured.');
+  if (!counter && cfg.tables.indexOf(r.table)<0) throw new Error('This table is no longer configured.');
   if (op==='save' || draft) {
     var products=readTable_('Products'), next=restaurantLines_(req.lines,products);
     next.forEach(function(l){
@@ -3066,16 +3088,18 @@ function restaurantManage_(req) {
       throw new Error('Prices changed. Review the updated total before settlement.');
     var method=String(req.paymentMethod || '');
     if (['cash','card','upi','split'].indexOf(method)<0) throw new Error('Choose a payment method.');
+    // Build the ticket in memory before charging, so capacity errors cannot occur after payment.
+    var kitchenQueued=restaurantQueuePaid_(r,req._actor.name);
     var result=checkout_({items:checked.map(function(l){return {productId:l.productId,qty:l.qty};}),
       paymentMethod:method,amountPaid:req.amountPaid,splitSpec:req.splitSpec,gstSupply:req.gstSupply,
       discountType:discountType,discountValue:discountValue,customerName:req.customerName,
       customerPhone:req.customerPhone,customerAddress:req.customerAddress,whatsappConsent:req.whatsappConsent===true,
-      tableService:{table:r.table},clientRef:'restaurant:'+r.id,_actor:req._actor}, true);
+      tableService:{table:r.table},clientRef:'restaurant:'+r.id,_actor:req._actor}, counter?'counter':true);
     r.status='paid'; r.invoiceNo=result.sale.invoiceNo;
   } else throw new Error('Unknown restaurant operation.');
   r.version++; r.updatedAt=new Date().toISOString();
   restaurantWrite_(r);
-  return {order:restaurantPublic_(r),invoiceNo:r.invoiceNo || ''};
+  return {order:restaurantPublic_(r),invoiceNo:r.invoiceNo || '',kitchenQueued:typeof kitchenQueued!=='undefined' && kitchenQueued};
 }
 
 function reservationTime_(value) {
