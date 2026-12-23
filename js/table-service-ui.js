@@ -24,17 +24,28 @@ export function mountTableService(root) {
   menuBox.className="restaurant-menu-settings table-settings-menu";
   const legend=document.createElement("legend"); legend.textContent="Menu categories"; menuBox.append(legend);
   const help=document.createElement("p"); help.className="muted";
-  help.textContent=menuReady?"Select restaurant categories. Food and Drinks are suggestions. Assign products the same category in Inventory to show them on the menu.":"Update the Apps Script backend and sync to configure menu categories.";
+  help.textContent=menuReady?"Choose the categories used on your restaurant menu. Products appear when their Inventory category matches.":"Update the Apps Script backend and sync to configure menu categories.";
   menuBox.append(help);
-  const categories=[...new Set(["Food","Drinks",...state.products.map(p=>p.category),...cfg.menuCategories].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const checks=document.createElement("div"); checks.className="restaurant-category-checks";
-  categories.forEach(c=>{
+  const addCheck=(c,checked=false)=>{
     const label=document.createElement("label"), box=document.createElement("input");
-    box.type="checkbox";box.value=c;box.checked=cfg.menuCategories.includes(c);box.disabled=!menuReady;
+    box.type="checkbox";box.value=c;box.checked=checked;box.disabled=!menuReady;
     label.append(box,document.createTextNode(" "+c));checks.append(label);
-  });
-  if(!categories.length)checks.textContent="Add products with categories in Inventory first.";
-  menuBox.append(checks);form.querySelector(".table-settings-tables").after(menuBox);
+  };
+  const suggestions=[...new Set(["Food","Drinks","Snacks","Desserts",...cfg.menuCategories])];
+  suggestions.forEach(c=>addCheck(c,cfg.menuCategories.includes(c)));
+  menuBox.append(checks);
+  const other=[...new Set(state.products.map(p=>p.category).filter(c=>c && !suggestions.includes(c)))].sort((a,b)=>a.localeCompare(b));
+  if(other.length && menuReady) {
+    const row=document.createElement("div");row.className="restaurant-category-add";
+    const select=document.createElement("select");select.className="select";select.setAttribute("aria-label","Add an existing inventory category");
+    select.add(new Option("Add an existing inventory category…",""));
+    other.forEach(c=>select.add(new Option(c,c)));
+    const add=document.createElement("button");add.type="button";add.className="btn btn-outline btn-sm";add.textContent="Add category";
+    add.onclick=()=>{if(!select.value)return;addCheck(select.value,true);select.remove(select.selectedIndex);select.value="";add.disabled=select.options.length<2;};
+    row.append(select,add);menuBox.append(row);
+  }
+  form.querySelector(".table-settings-tables").after(menuBox);
   const ready = getConfig().mode === "local" || state.meta.features.includes("table-service-v1");
   if (!ready) {
     notice.textContent = "Update the connected backend and sync before enabling Table Service.";
