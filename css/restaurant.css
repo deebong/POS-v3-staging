@@ -80,3 +80,16 @@
 .table-settings-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border,#cbd5e1);padding-top:16px}
 .table-settings #tableServiceNotice:empty{display:none}
 @media(max-width:600px){.table-settings{gap:13px}.table-settings-footer .btn{flex:1}.table-settings-menu .restaurant-category-checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Table cards keep order actions within the corresponding table. */
+.table-management .page-head{align-items:center;gap:16px}
+.restaurant-page-actions,.restaurant-section-actions,.restaurant-category-add{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.restaurant-page-actions .btn,.restaurant-section-actions .btn{text-decoration:none}
+.table-management .restaurant-tiles{grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:14px;margin:14px 0 0;align-items:stretch}
+.restaurant-table-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border,#cbd5e1);border-radius:14px;overflow:hidden}
+.restaurant-table-card .restaurant-tile{border:0;border-radius:0;flex:1;align-content:start;padding:16px;box-shadow:none}
+.restaurant-table-card .restaurant-tile small{color:var(--primary,#078451);font-weight:600}
+.restaurant-table-actions{border-top:1px solid var(--border,#cbd5e1);padding:8px 12px;display:flex;justify-content:flex-end}
+.restaurant-category-add{margin-top:12px}
+.restaurant-category-add .select{flex:1;min-width:150px}
+@media(max-width:600px){.table-management .page-head{align-items:flex-start;flex-direction:column}.restaurant-page-actions{width:100%}.restaurant-page-actions .btn{flex:1}}
