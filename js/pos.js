@@ -1,4 +1,5 @@
 import { tableServiceConfig } from "./data/table-service.js";
+import { tableOrdersAvailable, kitchenChanges, sameTableLines, tableRequest, listTableOrders } from "./data/pos-table-orders.js";
 // POS / Billing screen
 import { deliveryQuote, pluginConfig } from "./data/plugins.js";
 import { openDeliveryOrders } from "./delivery-ui.js";
@@ -39,13 +40,14 @@ const S = {
   search: "",
   category: "all",
   discountOpen: false,
+  tableOrder: null,
 };
 let root = null;
 let focusLine = null;
 
 /* ---------- persistence ---------- */
 const persist = () =>
-  localStorage.setItem(LS_CART, JSON.stringify({ cart: S.cart, discount: S.discount, customer: S.customer }));
+  localStorage.setItem(LS_CART, JSON.stringify({ cart: S.cart, discount: S.discount, customer: S.customer, tableOrder: S.tableOrder }));
 
 function restore() {
   try {
@@ -54,6 +56,7 @@ function restore() {
       S.cart = Array.isArray(d.cart) ? d.cart : [];
       S.discount = d.discount || { type: "none", value: 0 };
       S.customer = d.customer || { name: "", phone: "", address: "" };
+      S.tableOrder = d.tableOrder || null;
     }
   } catch {
     /* ignore */
@@ -77,6 +80,7 @@ function sanitize() {
 }
 
 function resetOrder() {
+  S.tableOrder = null;
   S.cart = [];
   S.discount = { type: "none", value: 0 };
   S.customer = { name: "", phone: "", address: "" };
@@ -90,7 +94,7 @@ function totals() {
   const items = cartItems();
   return calcTotals(items.map(({ l, p }) => ({ price: p.price, qty: l.qty, taxRate: p.taxRate })), S.discount);
 }
-const stepFor = (p) => (isWeighed(p.unit) ? 0.25 : 1);
+const stepFor = (p) => (!tableMode() && isWeighed(p.unit) ? 0.25 : 1);
 let stockDayKey = "", stockDayCacheKey = "";
 const availableStock = (p) => {
   const now = Date.now(), minute = Math.floor(now / 60000), zone = state.settings.invoiceTimezone || "Asia/Kolkata";
@@ -102,16 +106,117 @@ const availableStock = (p) => {
   return sellableProductStock(p, stockDayKey);
 };
 
+const tableConfig = () => tableServiceConfig(state.settings);
+const tableMode = () => Boolean(S.tableOrder);
+const menuAllows = p => !tableMode() || tableConfig().menuCategories.includes(p.category);
+function billingContext() {
+  const type=S.discount.type || "none";
+  return {discountType:type,discountValue:type==="none"?0:Math.round((Number(S.discount.value)||0)*100)/100,
+    customerName:String(S.customer.name||"").trim().slice(0,80),
+    customerPhone:String(S.customer.phone||"").trim().slice(0,24),
+    customerAddress:String(S.customer.address||"").trim().slice(0,300)};
+}
+function tableDraftSaved() {
+  if (!S.tableOrder || !sameTableLines(S.tableOrder,S.cart)) return false;
+  const b=S.tableOrder.billingContext || {};
+  const saved={discountType:b.discountType || "none",discountValue:Number(b.discountValue)||0,
+    customerName:b.customerName||"",customerPhone:b.customerPhone||"",customerAddress:b.customerAddress||""};
+  return JSON.stringify(saved)===JSON.stringify(billingContext());
+}
+let tableBusy = false;
+function renderTableBar() {
+  const bar = root && $("#posTableBar", root);
+  if (!bar) return;
+  const cfg = tableConfig(), order = S.tableOrder;
+  bar.hidden = !cfg.enabled && !order;
+  if (!cfg.enabled && !order) return;
+  const saved = order && tableDraftSaved();
+  bar.innerHTML = `<div class="pos-table-title"><small>RESTAURANT SERVICE</small><b>${order ? esc(order.table) : "Counter billing"}</b></div>
+    <div class="pos-table-actions"><button class="btn btn-outline btn-sm" data-table-action="choose" ${tableBusy || !cfg.enabled ? "disabled" : ""}>${order ? "Change table" : "Select table"}</button>
+    ${order ? `<button class="btn btn-outline btn-sm" data-table-action="save" ${tableBusy || saved ? "disabled" : ""}>Save table order</button>
+      <button class="btn btn-outline btn-sm" data-table-action="ticket" ${tableBusy || !order.version || !saved || !kitchenChanges(order,S.cart) ? "disabled" : ""}>Send to kitchen</button>
+      ${order.tickets?.length ? '<button class="btn btn-outline btn-sm" data-table-action="print">Kitchen tickets</button>' : ""}
+      <button class="btn btn-outline btn-sm" data-table-action="leave" ${tableBusy ? "disabled" : ""}>Leave table</button>` : ""}</div>`;
+}
+function kitchenTickets(order) {
+  const modal=openModal({title:"Kitchen tickets",sub:order.table,size:"md",
+    body:(order.tickets || []).map((t,i)=>`<div class="restaurant-ticket"><span><b>Ticket ${i+1}</b><small>${esc(fmtDateTime(t.at))}</small></span><button class="btn btn-outline btn-sm" data-ticket-index="${i}">Print</button></div>`).join("")});
+  modal.body.addEventListener("click",e=>{
+    const b=e.target.closest("[data-ticket-index]"); if(!b) return;
+    const t=order.tickets[Number(b.dataset.ticketIndex)]; if(!t) return;
+    const section=document.createElement("section"); section.id="restaurantPrint";
+    section.innerHTML=`<h1>Kitchen ticket</h1><h2>${esc(order.table)}</h2><p>${esc(fmtDateTime(t.at))}</p>`+
+      t.changes.map(l=>`<p><b>${l.qty>0?"+":""}${Number(l.qty)}</b> ${esc(l.name)} ${l.qty<0?"CANCEL":""}</p>`).join("");
+    document.getElementById("restaurantPrint")?.remove(); document.body.append(section);
+    window.addEventListener("afterprint",()=>section.remove(),{once:true}); window.print();
+  });
+}
+async function selectTable(requested = "") {
+  if (tableBusy) return;
+  if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the restaurant backend first.", "warn");
+  tableBusy = true;
+  try {
+    const { orders = [] } = await listTableOrders();
+    if (!root?.isConnected) return;
+    const cfg = tableConfig();
+    const modal = openModal({title:"Select a table", sub:"Open an existing order or start a new one", size:"md",
+      body:`<div class="pos-table-picker">${cfg.tables.map(t=>{
+        const o=orders.find(x=>x.status==="open" && x.table===t);
+        return `<button class="btn btn-outline" data-table-pick="${esc(t)}"><b>${esc(t)}</b><small>${o ? "Open order" : "Available"}</small></button>`;
+      }).join("")}</div>`});
+    const choose = async t => {
+      if (!cfg.tables.includes(t)) return;
+      if ((S.cart.length || S.tableOrder) && !await confirmDialog({title:"Switch table?",message:"Unsaved changes in the current billing cart will be discarded. Saved table orders remain on the server.",confirmText:"Switch table"})) return;
+      const o=orders.find(x=>x.status==="open" && x.table===t);
+      resetOrder();
+      S.tableOrder=o || {id:crypto.randomUUID(),table:t,version:0,lines:[],sent:{},tickets:[]};
+      S.cart=(o?.lines || []).map(l=>({productId:l.productId,qty:l.qty,sku:productById(l.productId)?.sku}));
+      const b=o?.billingContext || {};
+      S.discount={type:b.discountType||"none",value:Number(b.discountValue)||0};
+      S.customer={name:b.customerName||"",phone:b.customerPhone||"",address:b.customerAddress||""};
+      S.category="all"; S.search=""; const search=$("#posSearch",root); if(search) search.value="";
+      persist(); syncInputs(); renderCats(); changed();
+      modal.close(); toast(`${t} opened.`, "success");
+    };
+    modal.body.addEventListener("click", e=>{
+      const b=e.target.closest("[data-table-pick]"); if(b) void choose(b.dataset.tablePick);
+    });
+    if (requested && cfg.tables.includes(requested)) {
+      modal.close();
+      await choose(requested);
+    }
+  } catch(e) { toast(e.message || "Could not load tables.", "error"); }
+  finally { tableBusy=false; renderTableBar(); }
+}
+async function tableAction(action) {
+  if (action==="choose") return selectTable();
+  const order=S.tableOrder;
+  if (!order || tableBusy) return;
+  if (action==="print") return kitchenTickets(order);
+  if (action==="leave") {
+    if (!await confirmDialog({title:"Leave table?",message:"Unsaved cart changes will be discarded. Saved orders remain available.",confirmText:"Leave table"})) return;
+    resetOrder(); syncInputs(); renderCats(); changed(); return;
+  }
+  tableBusy=true; renderTableBar();
+  try {
+    const r=await tableRequest(action,order,action==="save" ? {lines:S.cart.map(l=>({productId:l.productId,qty:l.qty})),billingContext:billingContext()} : {});
+    if (!r?.order) throw Error("Table order was not confirmed.");
+    S.tableOrder=r.order; persist();
+    toast(action==="save" ? "Table order saved." : "Kitchen ticket recorded.", "success");
+  } catch(e) { toast(e.message || "Table order could not be updated. Reopen the table before retrying.", "error"); }
+  finally { tableBusy=false; renderTableBar(); }
+}
+
 function visibleProducts() {
   const q = S.search.trim().toLowerCase();
   if (S.category === "popular") {
     const counts = new Map();
     for (const sale of state.sales.filter(x => x.status === "completed")) for (const it of state.items.get(sale.id) || []) counts.set(it.productId, (counts.get(it.productId) || 0) + Number(it.qty || 0));
-    return state.products.filter(p => counts.has(p.id)).sort((a,b) => (counts.get(b.id)||0) - (counts.get(a.id)||0)).slice(0, 24).filter(p => !q || p.name.toLowerCase().includes(q) || (p.nameTa || "").toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || (p.barcode||"").toLowerCase().includes(q));
+    return state.products.filter(p => menuAllows(p) && counts.has(p.id)).sort((a,b) => (counts.get(b.id)||0) - (counts.get(a.id)||0)).slice(0, 24).filter(p => !q || p.name.toLowerCase().includes(q) || (p.nameTa || "").toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || (p.barcode||"").toLowerCase().includes(q));
   }
   return state.products.filter(
     (p) =>
-      (S.category === "all" || p.category === S.category) &&
+      menuAllows(p) && (S.category === "all" || p.category === S.category) &&
       (!q ||
         p.name.toLowerCase().includes(q) ||
         (p.nameTa || "").toLowerCase().includes(q) ||
@@ -126,13 +231,15 @@ function changed() {
   persist();
   renderCart();
   renderGrid();
+  renderTableBar();
 }
 
 function setQty(pid, qty) {
   const p = productById(pid);
   const line = S.cart.find((l) => l.productId === pid);
   if (!p || !line) return;
-  qty = isWeighed(p.unit) ? Math.round(qty * 1000) / 1000 : Math.round(qty);
+  qty = !tableMode() && isWeighed(p.unit) ? Math.round(qty * 1000) / 1000 : Math.round(qty);
+  if (tableMode()) qty=Math.min(qty,p.deviceSerial ? 1 : 99);
   if (!(qty > 0)) {
     S.cart = S.cart.filter((l) => l.productId !== pid);
     return changed();
@@ -150,6 +257,10 @@ function setQty(pid, qty) {
 function addProduct(pid, { focus = false } = {}) {
   const p = productById(pid);
   if (!p) return false;
+  if (!menuAllows(p)) { toast("Choose an item from the restaurant menu.", "warn"); return false; }
+  if (tableMode() && (S.cart.find(l=>l.productId===pid)?.qty || 0)>=(p.deviceSerial ? 1 : 99)) {
+    toast("Table item quantity limit reached.", "warn"); return false;
+  }
   const available = availableStock(p);
   if (available <= 0) {
     toast(`${p.name} has no sellable stock`, "error");
@@ -173,10 +284,10 @@ function addProduct(pid, { focus = false } = {}) {
 
 /* ---------- rendering ---------- */
 function renderCats() {
-  const counts = categoryCounts();
+  const counts = categoryCounts(state.products.filter(menuAllows));
   const popularCount = (() => { const ids = new Set(); for (const sale of state.sales.filter(x => x.status === "completed")) for (const it of state.items.get(sale.id) || []) ids.add(it.productId); return ids.size; })();
   $("#posCats", root).innerHTML =
-    `<button class="chip ${S.category === "all" ? "active" : ""}" data-cat="all">All items <span class="count">${state.products.length}</span></button>` +
+    `<button class="chip ${S.category === "all" ? "active" : ""}" data-cat="all">All items <span class="count">${state.products.filter(menuAllows).length}</span></button>` +
     `<button class="chip ${S.category === "popular" ? "active" : ""}" data-cat="popular">Most Popular <span class="count">${popularCount}</span></button>` +
     counts
       .map(
@@ -297,14 +408,22 @@ function renderCart() {
 }
 
 /* ---------- payment ---------- */
-function openPayment() {
+async function openPayment() {
   const items = cartItems();
   if (!items.length) return toast("Add items to the cart first", "warn");
   const calc = totals();
+  const tableOrder=S.tableOrder;
+  if (tableOrder) {
+    if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the updated restaurant backend before taking payment.", "warn");
+    if (!tableOrder.version || !tableDraftSaved()) return toast("Save the table order before taking payment.", "warn");
+    if (kitchenChanges(tableOrder,S.cart)) return toast("Send the saved changes to the kitchen before taking payment.", "warn");
+    try {
+      const q=await tableRequest("quote",tableOrder,{discountType:S.discount.type,discountValue:S.discount.value});
+      if (Math.abs(q.total-calc.total)>0.009) return toast("Table prices changed. Refresh and review the order.", "warn");
+    } catch(e) { return toast(e.message || "Could not verify the table total.", "error"); }
+  }
   let total = calc.total;
   const deliveryEnabled=pluginConfig(state.settings).enabled;
-  const tables=tableServiceConfig(state.settings);
-  let table="";
   let fulfil="counter", quote=null;
   const delivery={name:S.customer.name||"",phone:S.customer.phone||"",address:S.customer.address||"",instructions:"",zoneId:""};
   let method = "cash";
@@ -358,8 +477,8 @@ function openPayment() {
     }
     modal.body.innerHTML = `
       <div class="pay-total"><div class="lbl">Amount due</div><div class="amt">${money(total)}</div></div>
-      ${tables.enabled && fulfil!=="delivery" ? `<div class="field"><label for="payTable">Table (optional)</label><select class="select" id="payTable"><option value="">Counter / takeaway</option>${tables.tables.map(t=>`<option value="${esc(t)}" ${table===t?"selected":""}>${esc(t)}</option>`).join("")}</select></div>` : ""}
-      ${deliveryEnabled ? `<div class="field"><label for="payFulfil">Fulfilment</label><select class="select" id="payFulfil"><option value="counter" ${fulfil==="counter"?"selected":""}>Counter</option><option value="delivery" ${fulfil==="delivery"?"selected":""}>Door Delivery</option></select></div>` : ""}
+      ${tableOrder ? `<div class="pay-note"><b>${esc(tableOrder.table)}</b> · Dine-in</div>` : ""}
+      ${deliveryEnabled && !tableOrder ? `<div class="field"><label for="payFulfil">Fulfilment</label><select class="select" id="payFulfil"><option value="counter" ${fulfil==="counter"?"selected":""}>Counter</option><option value="delivery" ${fulfil==="delivery"?"selected":""}>Door Delivery</option></select></div>` : ""}
       ${fulfil==="delivery" ? `${pluginConfig(state.settings).zones.length?`<div class="field"><label for="payZone">Delivery zone</label><select class="select" id="payZone">${pluginConfig(state.settings).zones.map(z=>`<option value="${esc(z.id)}" ${delivery.zoneId===z.id?"selected":""}>${esc(z.name)} — ${money(z.fee)}</option>`).join("")}</select></div>`:""}<div class="field"><label>Delivery name<input class="input" data-delivery-field="name" maxlength="80" value="${esc(delivery.name)}"></label></div><div class="field"><label>Phone<input class="input" data-delivery-field="phone" type="tel" maxlength="24" value="${esc(delivery.phone)}"></label></div><div class="field"><label>Delivery address<textarea class="input" data-delivery-field="address" maxlength="300">${esc(delivery.address)}</textarea></label></div><div class="field"><label>Instructions (optional)<input class="input" data-delivery-field="instructions" maxlength="200" value="${esc(delivery.instructions)}"></label></div><p class="muted">Delivery fee ${money(quote.fee)} + tax ${money(quote.tax)}</p>` : ""}
       <div class="segmented full" id="payMethods" style="margin-bottom:16px">
         <button data-m="cash" class="${method === "cash" ? "active" : ""}">${icon("cash")} Cash</button>
@@ -399,7 +518,6 @@ function openPayment() {
 
   modal.body.addEventListener("input", e => { const field=e.target.dataset.deliveryField; if(field) delivery[field]=e.target.value; });
   modal.body.addEventListener("change", e => {
-    if(e.target.id==="payTable") { table=e.target.value; return; }
     if(e.target.id==="payWhatsApp") {whatsappConsent=e.target.checked;return;}
     if(e.target.id==="payZone") {
       delivery.zoneId=e.target.value;
@@ -412,7 +530,7 @@ function openPayment() {
       delivery.zoneId=pluginConfig(state.settings).zones[0]?.id||"";
       try { quote=deliveryQuote(state.settings,calc,delivery.zoneId); }
       catch(err) { toast(err.message,"warn"); e.target.value="counter"; return; }
-      table=""; fulfil="delivery"; total=round2(calc.total+quote.fee+quote.tax);
+      fulfil="delivery"; total=round2(calc.total+quote.fee+quote.tax);
     } else { fulfil="counter"; quote=null; total=calc.total; }
     render();
   });
@@ -443,6 +561,22 @@ function openPayment() {
     busy = true;
     const restore=setButtonBusy(confirmBtn,"Processing…");
     try {
+      if (tableOrder) {
+        const result=await tableRequest("settle",tableOrder,{
+          expectedTotal:total,discountType:S.discount.type,discountValue:S.discount.value,
+          customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address,
+          gstSupply:String(state.settings.taxLabel).toUpperCase()==="GST"?supply:"",
+          paymentMethod:method,amountPaid:method==="cash"?received():total,whatsappConsent
+        });
+        if (!result?.invoiceNo) throw Error("Settlement was not confirmed. Reopen the table before retrying.");
+        modal.close(); resetOrder(); syncInputs(); renderCats(); changed();
+        try {
+          await refreshData();
+          if (!await openInvoiceByNo(result.invoiceNo,{success:true,onNewSale:focusSearch}))
+            toast("Payment recorded. Open the invoice from Invoices.", "success");
+        } catch { toast("Payment recorded. Sync to view the invoice.", "warn"); }
+        return;
+      }
       const res = await checkout({
         items: S.cart.map((l) => ({ productId: l.productId, qty: l.qty })),
         discountType: S.discount.type,
@@ -450,7 +584,7 @@ function openPayment() {
         customerName: fulfil==="delivery"?delivery.name:S.customer.name,
         customerPhone: fulfil==="delivery"?delivery.phone:S.customer.phone,
         customerAddress: fulfil==="delivery"?delivery.address:S.customer.address,
-        ...(fulfil==="delivery"?{delivery:{...delivery,expectedFee:quote.fee,expectedZoneName:quote.zoneName}}:table?{tableService:{table}}:{}),
+        ...(fulfil==="delivery"?{delivery:{...delivery,expectedFee:quote.fee,expectedZoneName:quote.zoneName}}:{}),
         gstSupply: String(state.settings.taxLabel).toUpperCase()==="GST" ? supply : "",
         paymentMethod: method,
         amountPaid: method === "cash" ? received() : total,
@@ -482,6 +616,7 @@ function openPayment() {
 
 /* ---------- hold / recall ---------- */
 function holdOrder() {
+  if (tableMode()) return toast("Use Save table order to park this order.", "warn");
   const items = cartItems();
   if (!items.length) return toast("Nothing to hold", "warn");
   const calc = totals();
@@ -503,6 +638,7 @@ function holdOrder() {
 }
 
 function openHeld() {
+  if (tableMode()) return toast("Leave the table before recalling a held counter order.", "warn");
   const modal = openModal({ title: "Held orders", sub: "Recall a parked order to continue billing", size: "md", body: "" });
   const draw = () => {
     const held = getHeld();
@@ -611,6 +747,7 @@ export async function mount(el) {
   el.innerHTML = `
   <div class="pos view-enter">
     <section class="pos-catalog">
+      <div id="posTableBar" class="pos-table-bar" hidden></div>
       <div class="pos-search">
         <div class="search-box big"><span data-icon="search"></span>
           <input id="posSearch" class="input" autocomplete="off" placeholder="Search products, or scan a barcode / QR…  (F2)" /></div>
@@ -643,6 +780,12 @@ export async function mount(el) {
   </div>`;
   hydrateIcons(el);
   syncInputs();
+  renderTableBar();
+  $("#posTableBar",el).addEventListener("click",e=>{
+    const b=e.target.closest("[data-table-action]"); if(b) void tableAction(b.dataset.tableAction);
+  });
+  const requestedTable=new URLSearchParams(location.hash.split("?")[1] || "").get("table");
+  if(requestedTable && tableConfig().enabled) void selectTable(requestedTable);
   renderCats();
   renderGrid();
   renderCart();
@@ -692,7 +835,8 @@ export async function mount(el) {
     }
   });
 
-  $("#custName", el).addEventListener("input", (e) => { S.customer.name = e.target.value; persist(); });
+  $("#custName", el).addEventListener("input", (e) => { S.customer.name = e.target.value; persist(); renderTableBar(); });
+  $("#custPhone", el).addEventListener("input", e=>{ S.customer.phone=e.target.value; persist(); renderTableBar(); });
   $("#custPhone", el).addEventListener("input", debounce((e) => {
     S.customer.phone = e.target.value;
     const raw = e.target.value.replace(/\D/g, "");
@@ -714,8 +858,9 @@ export async function mount(el) {
       }
     }
     persist();
+    renderTableBar();
   }, 220));
-  $("#custAddress", el).addEventListener("input", (e) => { S.customer.address = e.target.value; persist(); });
+  $("#custAddress", el).addEventListener("input", (e) => { S.customer.address = e.target.value; persist(); renderTableBar(); });
 
   const lines = $("#cartLines", el);
   lines.addEventListener("click", (e) => {
@@ -812,6 +957,7 @@ export function refresh() {
   renderCats();
   renderGrid();
   renderCart();
+  renderTableBar();
 }
 
 export function unmount() {
@@ -819,4 +965,5 @@ export function unmount() {
   if (root) root.classList.remove("view-pos");
   root = null;
 }
+
 
