@@ -11,12 +11,19 @@ function parseLink(){
   return c;
 }
 async function call(action,payload={}){
-  const response=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action,token:cfg.token,...payload}),redirect:"follow",cache:"no-store"});
-  const data=await response.json();
-  if(!response.ok||!data.ok) throw new Error(data.error||"The store could not be reached.");
-  return data;
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),45000);
+  try {
+    const response=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action,token:cfg.token,...payload}),redirect:"follow",cache:"no-store",signal:controller.signal});
+    const data=await response.json();
+    if(!response.ok||!data.ok) throw new Error(data.error||"The store could not be reached.");
+    return data;
+  } catch(e) {
+    if(e.name==="AbortError" || e instanceof TypeError) throw new Error("Connection interrupted. Please retry; the same request will not be duplicated.");
+    throw e;
+  } finally { clearTimeout(timer); }
 }
+function feedback(message){ $("status").textContent=message; $("actionStatus").textContent=message; }
 function selected(){
   return Array.from($("lines").querySelectorAll("input")).map(i=>({id:Number(i.dataset.id),qty:Number(i.value)})).filter(i=>i.qty>0);
 }
@@ -48,18 +55,21 @@ function render(){
 }
 $("quoteForm").onsubmit=async e=>{
   e.preventDefault();
+  if($("send").disabled) return;
   const items=selected();
-  if(!items.length){$("status").textContent="Select at least one item.";return;}
+  if(!items.length){feedback("Select at least one item.");return;}
   $("send").disabled=true;
+  $("send").textContent="Sending…";
+  feedback("Sending your selection to the store…");
   try{
     await call("quoteRespond",{items,name:$("name").value,phone:$("phone").value,note:$("note").value,requestId});
-    $("status").textContent="Your selection was sent to the store for review. No payment was taken.";
+    feedback("Your request was sent to the store for review. No payment was taken.");
+    $("send").textContent="Selection sent";
     $("lines").querySelectorAll("input").forEach(i=>i.disabled=true);
     $("customerFields").hidden=true;
-  }catch(err){$("status").textContent=err.message;$("send").disabled=false;}
+  }catch(err){feedback(err.message);$("send").disabled=false;$("send").textContent="Send selection to store";}
 };
 $("print").onclick=()=>window.print();
 try{
   cfg=parseLink();requestId=randomId();quote=(await call("quoteRead")).quote;render();
 }catch(err){$("title").textContent="Quotation unavailable";$("status").textContent=err.message;}
-
