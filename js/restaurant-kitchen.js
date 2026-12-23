@@ -1,3 +1,4 @@
+import { openKitchenPrint } from "./kitchen-print.js";
 // Connected kitchen workflow. Orders and tickets remain in the shared restaurant backend.
 import { backend, getConfig } from "./data/backend.js";
 import { state } from "./store.js";
@@ -9,6 +10,7 @@ const next={queued:"preparing",preparing:"ready"};
 const actions={queued:"Start preparing",preparing:"Mark ready"};
 let root=null, timer=null, sequence=0, offset=0, nextOffset=null, busy=false;
 const pending=new Map();
+let visibleTickets=[];
 
 function age(at) {
   const ms=Date.now()-new Date(at).getTime();
@@ -19,10 +21,11 @@ function age(at) {
 function card(t) {
   const changes=(t.changes||[]).map(c=>`<li class="${c.qty<0?"kitchen-removal":""}"><b>${c.qty<0?"−":"+"}${esc(Math.abs(c.qty))}</b><span>${esc(c.name)}</span></li>`).join("");
   return `<article class="kitchen-ticket"><header><div><strong>${esc(t.table)}</strong><small>${esc(age(t.at))}</small></div><span class="kitchen-status ${esc(t.status)}">${esc(labels[t.status]||t.status)}</span></header>
-    <ul>${changes}</ul>${next[t.status]?`<button class="btn btn-primary" data-order="${esc(t.orderId)}" data-ticket="${esc(t.id)}" data-revision="${Number(t.revision)}" data-next="${next[t.status]}">${actions[t.status]}</button>`:""}</article>`;
+    <ul>${changes}</ul><button class="btn btn-outline" data-preview-ticket="${esc(t.id)}" data-preview-order="${esc(t.orderId)}">${icon("printer")} Preview ticket</button>${next[t.status]?`<button class="btn btn-primary" data-order="${esc(t.orderId)}" data-ticket="${esc(t.id)}" data-revision="${Number(t.revision)}" data-next="${next[t.status]}">${actions[t.status]}</button>`:""}</article>`;
 }
 function render(tickets) {
   if (!root) return;
+  visibleTickets=tickets;
   root.innerHTML=`<div class="kitchen-board view-enter"><div class="page-head"><div><h2>Kitchen board</h2><p class="muted">Track tickets sent from table billing. Changes and cancellations appear as separate tickets.</p></div>
     <button class="btn btn-outline" data-action="refresh">${icon("refresh")} Refresh</button></div>
     <div class="kitchen-columns">${Object.keys(labels).map(status=>{
@@ -71,6 +74,11 @@ async function advance(b) {
 }
 function click(e) {
   const b=e.target.closest("button"); if(!b || b.disabled) return;
+  if(b.dataset.previewTicket) {
+    const t=visibleTickets.find(t=>t.id===b.dataset.previewTicket && t.orderId===b.dataset.previewOrder);
+    if(t) openKitchenPrint(t,t.table);
+    return;
+  }
   if(b.dataset.ticket) { void advance(b); return; }
   if(busy) return;
   if(b.dataset.action==="prev") offset=Math.max(0,offset-100);
