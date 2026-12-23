@@ -220,7 +220,15 @@ export async function mount(el) {
         <section class="pro-settings" id="settingsPro" aria-labelledby="settingsProTitle" hidden>
           <div class="pro-heading"><h3 id="settingsProTitle">PRO features</h3><p class="muted">Manage delivery, your online store and customer communications.</p></div>
           <div id="industryCatalog"></div>
-          <form id="tableServiceForm" class="card card-pad pro-panel"><h4>Restaurant · Table Service</h4><p class="muted">Configure tables and select the inventory categories used for restaurant orders.</p><label><input type="checkbox" name="enabled"> Enable Table Service</label><div class="field"><label>Table names (one per line)<textarea class="input" name="tables" rows="4" maxlength="1700" placeholder="Table 1"></textarea></label></div><p class="muted" role="status" id="tableServiceNotice"></p><button class="btn btn-primary" type="submit">Save table settings</button></form>
+          <form id="tableServiceForm" class="card card-pad pro-panel table-settings">
+            <div class="table-settings-head"><div class="table-settings-mark" aria-hidden="true">▤</div><div><div class="table-settings-kicker">RESTAURANT TOOLS</div><h4>Table Service</h4><p class="muted">Manage dine-in tables and your menu.</p></div></div>
+            <label class="table-settings-toggle"><span><b>Enable Table Service</b><small>Turn on table billing and kitchen workflows.</small></span><input type="checkbox" name="enabled" role="switch"></label>
+            <div class="table-settings-hint" role="status" id="tableServiceState"></div>
+            <div class="table-settings-tables"><div class="table-settings-section-title">Dining tables</div><p class="muted">Enter one table name per line. Tables with open orders or upcoming reservations cannot be removed.</p>
+            <div class="field"><label for="tableNames">Table names</label><textarea id="tableNames" class="input" name="tables" rows="3" maxlength="1700" placeholder="Table 1&#10;Table 2"></textarea></div></div>
+            <p class="muted" role="status" id="tableServiceNotice"></p>
+            <div class="table-settings-footer"><a class="btn btn-outline" href="#/restaurant" id="tableServiceReview" hidden>Review table orders</a><button class="btn btn-primary" type="submit">Save table settings</button></div>
+          </form>
           <form id="deliveryPluginForm" class="card card-pad pro-panel">
             <h4>Door Delivery</h4>
             <p class="muted">Offer delivery at checkout and track fulfilment. Configure the applicable tax rate with your accountant.</p>
