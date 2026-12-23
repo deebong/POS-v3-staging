@@ -1,3 +1,4 @@
+import { openKitchenPrint } from "./kitchen-print.js";
 import { splitPlan } from "./data/split-billing.js";
 import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";
 import { tableServiceConfig } from "./data/table-service.js";
@@ -135,22 +136,18 @@ function renderTableBar() {
   const saved = order && tableDraftSaved();
   bar.innerHTML = `<div class="pos-table-title"><small>RESTAURANT SERVICE</small><b>${order ? esc(order.table) : "Counter billing"}</b></div>
     <div class="pos-table-actions"><button class="btn btn-outline btn-sm" data-table-action="choose" ${tableBusy || !cfg.enabled ? "disabled" : ""}>${order ? "Change table" : "Select table"}</button>
-    ${order ? `<button class="btn btn-outline btn-sm" data-table-action="save" ${tableBusy || saved ? "disabled" : ""}>Save table order</button>
-      <button class="btn btn-outline btn-sm" data-table-action="ticket" ${tableBusy || !order.version || !saved || !kitchenChanges(order,S.cart) ? "disabled" : ""}>Send to kitchen</button>
+    ${order ? `<button class="btn btn-outline btn-sm" data-table-action="save" ${tableBusy || saved ? "disabled" : ""}>Hold order</button>
+      <button class="btn btn-outline btn-sm" data-table-action="ticket" title="Send preparation changes to the kitchen (optional)" ${tableBusy || !kitchenChanges(order,S.cart) ? "disabled" : ""}>Send to kitchen</button>
       ${order.tickets?.length ? '<button class="btn btn-outline btn-sm" data-table-action="print">Kitchen tickets</button>' : ""}
       <button class="btn btn-outline btn-sm" data-table-action="leave" ${tableBusy ? "disabled" : ""}>Leave table</button>` : ""}</div>`;
 }
 function kitchenTickets(order) {
   const modal=openModal({title:"Kitchen tickets",sub:order.table,size:"md",
-    body:(order.tickets || []).map((t,i)=>`<div class="restaurant-ticket"><span><b>Ticket ${i+1}</b><small>${esc(fmtDateTime(t.at))}</small></span><button class="btn btn-outline btn-sm" data-ticket-index="${i}">Print</button></div>`).join("")});
+    body:(order.tickets || []).map((t,i)=>`<div class="restaurant-ticket"><span><b>Ticket ${i+1}</b><small>${esc(fmtDateTime(t.at))}</small></span><button class="btn btn-outline btn-sm" data-ticket-index="${i}">Preview & print</button></div>`).join("")});
   modal.body.addEventListener("click",e=>{
     const b=e.target.closest("[data-ticket-index]"); if(!b) return;
     const t=order.tickets[Number(b.dataset.ticketIndex)]; if(!t) return;
-    const section=document.createElement("section"); section.id="restaurantPrint";
-    section.innerHTML=`<h1>Kitchen ticket</h1><h2>${esc(order.table)}</h2><p>${esc(fmtDateTime(t.at))}</p>`+
-      t.changes.map(l=>`<p><b>${l.qty>0?"+":""}${Number(l.qty)}</b> ${esc(l.name)} ${l.qty<0?"CANCEL":""}</p>`).join("");
-    document.getElementById("restaurantPrint")?.remove(); document.body.append(section);
-    window.addEventListener("afterprint",()=>section.remove(),{once:true}); window.print();
+    modal.close(); openKitchenPrint(t,order.table,Number(b.dataset.ticketIndex)+1);
   });
 }
 async function selectTable(requested = "") {
@@ -203,7 +200,13 @@ async function tableAction(action) {
   }
   tableBusy=true; renderTableBar();
   try {
-    const r=await tableRequest(action,order,action==="save" ? {lines:S.cart.map(l=>({productId:l.productId,qty:l.qty})),billingContext:billingContext()} : {});
+    let target=order;
+    if (action==="ticket" && (!order.version || !tableDraftSaved())) {
+      const saved=await tableRequest("save",order,{lines:S.cart.map(l=>({productId:l.productId,qty:l.qty})),billingContext:billingContext()});
+      if (!saved?.order) throw Error("Table order was not confirmed.");
+      target=saved.order; S.tableOrder=target; persist();
+    }
+    const r=await tableRequest(action,target,action==="save" ? {lines:S.cart.map(l=>({productId:l.productId,qty:l.qty})),billingContext:billingContext()} : {});
     if (!r?.order) throw Error("Table order was not confirmed.");
     S.tableOrder=r.order; persist();
     toast(action==="save" ? "Table order saved." : "Kitchen ticket recorded.", "success");
@@ -417,13 +420,13 @@ async function openPayment() {
   if (!items.length) return toast("Add items to the cart first", "warn");
   const calc = totals();
   const tableOrder=S.tableOrder;
+  const tableLines=tableOrder ? S.cart.map(l=>({productId:l.productId,qty:l.qty})) : null;
   let splitLines=[], splitDraft=null;
   if (tableOrder) {
     if (!tableOrdersAvailable(state.meta)) return toast("Connect and sync the updated restaurant backend before taking payment.", "warn");
-    if (!tableOrder.version || !tableDraftSaved()) return toast("Save the table order before taking payment.", "warn");
-    if (kitchenChanges(tableOrder,S.cart)) return toast("Send the saved changes to the kitchen before taking payment.", "warn");
+    if (!state.meta.features?.includes("restaurant-draft-billing-v1")) return toast("Update the restaurant backend and sync before taking table payment.", "warn");
     try {
-      const q=await tableRequest("quote",tableOrder,{discountType:S.discount.type,discountValue:S.discount.value});
+      const q=await tableRequest("quoteDraft",tableOrder,{lines:tableLines,billingContext:billingContext(),discountType:S.discount.type,discountValue:S.discount.value});
       if (Math.abs(q.total-calc.total)>0.009) return toast("Table prices changed. Refresh and review the order.", "warn");
       splitLines=q.splitLines || [];
     } catch(e) { return toast(e.message || "Could not verify the table total.", "error"); }
@@ -440,7 +443,7 @@ async function openPayment() {
 
   const modal = openModal({
     title: "Take payment",
-    sub: `${items.length} item${items.length > 1 ? "s" : ""}${S.customer.name ? " · " + S.customer.name : ""}`,
+    sub: `${items.length} item${items.length > 1 ? "s" : ""}${S.customer.name ? " · " + S.customer.name : ""}${tableOrder ? " · " + tableOrder.table : ""}`,
     size: "md",
     body: "",
     footer: `<button class="btn btn-outline" data-cancel>Cancel</button><button class="btn btn-primary" id="payConfirm" style="min-width:180px">${icon("check")} Complete payment</button>`,
@@ -596,7 +599,8 @@ async function openPayment() {
       if (tableOrder) {
         const plan=method==="split" ? splitPlan(total,splitLines,splitDraft) : null;
         const splitSpec=plan ? {...splitDraft,expectedCents:plan.parts.map(p=>p.cents)} : undefined;
-        const result=await tableRequest("settle",tableOrder,{
+        const result=await tableRequest("settleDraft",tableOrder,{
+          lines:tableLines,billingContext:billingContext(),
           expectedTotal:total,discountType:S.discount.type,discountValue:S.discount.value,
           customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address,
           gstSupply:String(state.settings.taxLabel).toUpperCase()==="GST"?supply:"",
