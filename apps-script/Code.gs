@@ -33,11 +33,12 @@
 var API_KEY = ''; // optional shared secret, e.g. 'my-store-key-123'
 var SPREADSHEET_ID = ''; // leave empty when the script is opened from the sheet (Extensions ▸ Apps Script)
 var VERSION = '3.5.2';
-var SCHEMA_REVISION = 'restaurant-split-1';
+var SCHEMA_REVISION = 'price-quotes-1';
 var MAX_CART_LINES = 150;
 
 // Column schema: [name, type]  n = number, s = text, b = true/false, d = date-time
 var SCHEMA = {
+  PriceQuotes: [['id','s'],['tokenHash','s'],['status','s'],['createdAt','d'],['expiresAt','d'],['data','s']],
   RestaurantReservations: [['id','s'],['table','s'],['guest','s'],['partySize','n'],['startAt','d'],['endAt','d'],['status','s'],['version','n'],['lastOp','s'],['createdAt','d'],['updatedAt','d']],
   RestaurantOrders: [['id','s'],['table','s'],['status','s'],['version','n'],['lines','s'],['sent','s'],['tickets','s'],['invoiceNo','s'],['lastOp','s'],['createdAt','d'],['updatedAt','d'],['billingContext','s']],
   InvoiceShares: [['tokenHash','s'],['invoiceNo','s'],['kind','s'],['expiresAt','d'],['revoked','b']],
@@ -62,7 +63,7 @@ var SCHEMA = {
   WhatsAppOutbox: [['id','s'],['phone','s'],['invoiceNo','s'],['orderId','s'],['status','s'],['createdAt','d'],['updatedAt','d'],['detail','s']],
   Customers: [['id', 's'], ['name', 's'], ['phone', 's'], ['email', 's'], ['address', 's'], ['notes', 's'], ['createdAt', 'd'], ['updatedAt', 'd'], ['active', 'b']]
 };
-var SETTING_KEYS = ['industryClothingEnabled', 'industryComputerEnabled', 'pluginTableService', 'pluginDoorDelivery', 'storeName', 'address', 'phone', 'phoneNumbers', 'language', 'taxId', 'currency', 'taxLabel', 'gstSupplyDefault', 'invoiceTimezone', 'upiId', 'upiIds', 'upiQrUrl', 'receiptCustomerName', 'receiptCustomerPhone', 'brandTagline', 'receiptFooter',
+var SETTING_KEYS = ['dashboardStyle', 'industryClothingEnabled', 'industryComputerEnabled', 'pluginTableService', 'pluginDoorDelivery', 'storeName', 'address', 'phone', 'phoneNumbers', 'language', 'taxId', 'currency', 'taxLabel', 'gstSupplyDefault', 'invoiceTimezone', 'upiId', 'upiIds', 'upiQrUrl', 'receiptCustomerName', 'receiptCustomerPhone', 'brandTagline', 'receiptFooter',
   'themeColor', 'themeMode', 'sidebarTheme', 'productImageMode', 'gstInvoiceTheme', 'productLabelCode', 'labelNamePct', 'labelSkuPct', 'labelPricePct', 'logoUrl', 'brandLogoMode', 'faviconUrl', 'receiptLogoUrl', 'invoiceLogoData', 'receiptLogoData', 'installationId', 'installationStatus', 'installedAt'];
 
 /* ------------------------------------------------------------------ */
@@ -81,6 +82,17 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (req.action==='shopQuoteRequest') {
+      try { authBudget_('publicQuoteRequests',30); return json_(Object.assign({ok:true},shopQuoteRequest_(req))); }
+      catch(err) { return json_({ok:false,error:String(err.message||err)}); }
+    }
+    if (req.action==='quoteRead' || req.action==='quoteRespond') {
+      try {
+        authBudget_('publicQuotes',120);
+        if(req.action==='quoteRespond') authBudget_('publicQuoteResponses',30);
+        return json_(req.action==='quoteRead' ? {ok:true,quote:quoteRead_(req)} : Object.assign({ok:true},quoteRespond_(req)));
+      } catch(err) { return json_({ok:false,error:String(err.message||err)}); }
+    }
     if (req.action==='billProvisionProof') {
       try { return json_({ok:true,proof:billProvisionProof_(req)}); }
       catch (_) { return json_({ok:false}); }
@@ -149,6 +161,7 @@ var ACTIONS = {
   installationStatus: installationStatus_,
   initialize: initializeInstallation_,
   billGatewayManage: billGatewayManage_,
+  quoteManage: quoteManage_,
   auditAppend: auditAppend_,
   saveProduct: function (r) { return withLock_(function () { return saveProduct_(r); }); },
   updateProductTax: function(r){authRequireRole_(r,'manager');return withLock_(function(){return updateProductTax_(r);});},
@@ -315,7 +328,7 @@ function requireActionAuth_(req) {
   var action = String(req.action || '');
   var roles = {
     bootstrap: 'cashier', getSale: 'cashier', procurementBootstrap: 'manager', restaurantManage: 'cashier',
-    billGatewayManage: 'admin', updateProductTax: 'manager', createInvoiceShare: 'cashier', revokeInvoiceShares: 'cashier',
+    quoteManage: 'cashier', billGatewayManage: 'admin', updateProductTax: 'manager', createInvoiceShare: 'cashier', revokeInvoiceShares: 'cashier',
     saveProduct: 'manager', deleteProduct: 'manager', adjustStock: 'manager', importProducts: 'manager',
     loyaltyManage: 'manager', whatsappManage: 'admin', shopManage: 'admin', updateDelivery: 'cashier', checkout: 'cashier', voidSale: 'manager', saveSettings: 'admin', importBulk: 'manager',
     uploadImage: 'manager', saveCustomer: 'cashier', backupStatus: 'admin', backupSetup: 'admin',
@@ -1366,6 +1379,7 @@ function tableServiceNote_(selection, note, allowSuspendedTable) {
 
 function settingValue_(key,value) {
   var s=value.trim();
+  if (key==='dashboardStyle') { if(['classic','contour','prism'].indexOf(s)<0) throw new Error('Invalid dashboard style.'); return s; }
   if (key === 'industryClothingEnabled' || key === 'industryComputerEnabled') {
     if (s !== 'true' && s !== 'false') throw new Error('Invalid industry tool setting.');
     return s;
@@ -2140,8 +2154,11 @@ function backupRestore_(req) {
         restored += rows.length;
       }
     }
+    if(ss_().getSheetByName('PriceQuotes')) readTable_('PriceQuotes').forEach(function(q){
+      if(q.status!=='withdrawn'){q.status='withdrawn';writeRow_('PriceQuotes',q._row,q);}
+    });
     SpreadsheetApp.flush();
-    return { ok: true, restoredRows: restored, preRestoreBackup: pre.json, message: 'Restore completed. All active sessions and invoice links were invalidated.' };
+    return { ok: true, restoredRows: restored, preRestoreBackup: pre.json, message: 'Restore completed. Active sessions and shared links were invalidated.' };
   });
 }
 
@@ -2587,7 +2604,7 @@ function shopManage_(r) {
     if(r.operation==='status') {
       var allowed=['Reviewed','Cancelled'];
       if(allowed.indexOf(r.status)<0) throw new Error('Invalid status.');
-      for(var i=1;i<data.length;i++) if(String(data[i][0])===String(r.orderId) && data[i][8]==='Pending') {
+      for(var i=1;i<data.length;i++) if(String(data[i][0])===String(r.orderId) && (data[i][8]==='Pending' || data[i][8]==='Quote requested')) {
         sheet.getRange(i+1,9).setValue(r.status); data[i][8]=r.status; break;
       }
     }
@@ -3445,5 +3462,119 @@ function sharedInvoiceHtml_(token,signed) {
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>body{font:15px Arial;color:#222;max-width:900px;margin:24px auto;padding:16px}header{border-bottom:3px solid '+colors[0]+';padding:12px;background:'+colors[2]+'}table{border-collapse:collapse;width:100%;margin-top:18px}th{background:'+colors[1]+';color:'+colors[0]+'}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}td{overflow-wrap:anywhere}h1{font-size:24px;color:'+colors[0]+'}.grand{background:'+colors[2]+';color:'+colors[0]+';padding:12px}.summary{text-align:right}.theme-minimal header{border-bottom-width:1px}.theme-emerald header{text-align:right}.theme-modern header{border-radius:4px}@media(max-width:480px){td,th{padding:5px;font-size:12px}}@media print{body{margin:0}tr{break-inside:avoid}thead{display:table-header-group}*{print-color-adjust:exact}}</style></head><body class="theme-'+theme+'"><header><h1>'+e(settings.storeName||'Store')+'</h1><p>'+e(settings.address||'')+'</p><p>'+e(settings.taxId||'')+'</p><h2>'+(gst?'GST Bill':'Receipt')+'</h2><p>'+e(sale.invoiceNo)+' · '+e(invoiceDateTime_(sale.createdAt,settings.invoiceTimezone))+'</p></header>'+tracking+'<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Taxable value</th><th>Tax amount</th></tr></thead><tbody>'+lines+'</tbody></table><section class="summary">'+row('Subtotal',sale.subtotal)+row('Discount',sale.discount)+tax+'<h2 class="grand">Total: '+m(sale.total)+'</h2></section><p>Payment: '+e(sale.paymentMethod)+'</p>'+(sale.split ? sale.split.parts.map(function(p,i){return '<p>Share '+(i+1)+' · '+e(p.method)+': '+m(p.cents/100)+'</p>';}).join('') : '')+'<p>Use your browser print menu to save a copy.</p></body></html>';
 }
 
+
+
+
+
+// Price quotations
+// Quotes never reserve stock, record payment, or create tax invoices.
+function quoteTokenValid_(token) { return /^qt-[a-f0-9]{64}$/.test(String(token || '')); }
+function quoteFind_(token) {
+  if (!quoteTokenValid_(token)) throw new Error('Quote unavailable.');
+  var rows=findRows_('PriceQuotes','tokenHash',authSha_(token));
+  if (!rows.length) throw new Error('Quote unavailable.');
+  var q=readRow_('PriceQuotes',rows[0]);
+  if(q.status==='withdrawn' || new Date(q.expiresAt).getTime()<=Date.now()) throw new Error('Quote expired or withdrawn.');
+  return q;
+}
+function quoteData_(q) {
+  try { return JSON.parse(q.data || '{}'); } catch (_) { throw new Error('Quote unavailable.'); }
+}
+function quoteTotals_(lines, discountType, discountValue) {
+  return calcTotals_(lines.map(function(l){return {price:l.price,qty:l.qty,taxRate:l.taxRate};}),discountType,discountValue);
+}
+function quotePublic_(q) {
+  var d=quoteData_(q);
+  var items=d.response?d.response.items:d.items;
+  return {id:q.id,storeName:d.storeName,currency:d.currency||'INR',expiresAt:q.expiresAt,status:q.status,
+    items:items,discountType:d.discountType,discountValue:d.discountValue,totals:quoteTotals_(items,d.discountType,d.discountValue)};
+}
+function quoteManage_(r) {
+  authRequireRole_(r,'cashier');
+  return withLock_(function(){
+    if(!ss_().getSheetByName('PriceQuotes')) ensureAll_();
+    if(r.operation==='list') return {quotes:readTable_('PriceQuotes').slice(-100).reverse().map(function(q){
+      var d=quoteData_(q);
+      return {id:q.id,status:q.status,createdAt:q.createdAt,expiresAt:q.expiresAt,customerName:d.customerName||'',
+        storeName:d.storeName,items:d.items,discountType:d.discountType,discountValue:d.discountValue,response:d.response||null,
+        responseTotals:d.response?quoteTotals_(d.response.items,d.discountType,d.discountValue):null,
+        totals:quoteTotals_(d.items,d.discountType,d.discountValue)};
+    })};
+    if(r.operation==='create') {
+      if(!quoteTokenValid_(r.token)) throw new Error('Invalid quote token.');
+      var hash=authSha_(r.token), existing=findRows_('PriceQuotes','tokenHash',hash);
+      if(existing.length) { var prior=readRow_('PriceQuotes',existing[0]); return {id:prior.id,quote:quotePublic_(prior)}; }
+      if(!Array.isArray(r.items)||!r.items.length||r.items.length>50) throw new Error('Quotes support up to 50 items.');
+      var products={}; readTable_('Products').forEach(function(p){products[p.id]=p;});
+      var seen={}, items=r.items.map(function(l){
+        var id=Number(l.id), qty=Number(l.qty), p=products[id];
+        if(!p||!p.isActive||seen[id]||!isFinite(qty)||qty<=0||qty>9999||Math.abs(Math.round(qty*1000)-qty*1000)>0.000001) throw new Error('Invalid quote item.');
+        seen[id]=true;
+        return {id:id,sku:p.sku,name:p.name,unit:p.unit,price:Number(p.price),taxRate:Number(p.taxRate)||0,hsn:p.hsn||'',qty:qty};
+      });
+      var dt=['percent','amount'].indexOf(r.discountType)>=0?r.discountType:'none', dv=Number(r.discountValue)||0;
+      if(!isFinite(dv)||dv<0||(dt==='percent'&&dv>100)) throw new Error('Invalid discount.');
+      if(dt!=='none' && dv>0) authRequireRole_(r,'manager');
+      var now=new Date(), id='QT-'+Utilities.getUuid(), settings=settingsMap_();
+      var data={storeName:str_(settings.storeName,80)||'Marvels POS',currency:/^[A-Z]{3}$/.test(settings.currency||'')?settings.currency:'INR',customerName:str_(r.customerName,80),
+        items:items,discountType:dt,discountValue:dv};
+      var q={id:id,tokenHash:hash,status:'open',createdAt:now.toISOString(),
+        expiresAt:new Date(now.getTime()+15*86400000).toISOString(),data:JSON.stringify(data)};
+      appendRows_('PriceQuotes',[q]);
+      return {id:id,quote:quotePublic_(q)};
+    }
+    var found=findRows_('PriceQuotes','id',str_(r.id,80));
+    if(!found.length) throw new Error('Quote not found.');
+    var q=readRow_('PriceQuotes',found[0]);
+    if(r.operation==='withdraw') { q.status='withdrawn'; writeRow_('PriceQuotes',q._row,q); return {id:q.id}; }
+    if(r.operation==='rotate') {
+      if(!quoteTokenValid_(r.token)||q.status==='withdrawn'||new Date(q.expiresAt).getTime()<=Date.now()) throw new Error('Quote unavailable.');
+      if(findRows_('PriceQuotes','tokenHash',authSha_(r.token)).length) throw new Error('Token already used.');
+      q.tokenHash=authSha_(r.token); writeRow_('PriceQuotes',q._row,q); return {id:q.id};
+    }
+    throw new Error('Unknown quote operation.');
+  });
+}
+function quoteRead_(r) { return quotePublic_(quoteFind_(r.token)); }
+function quoteRespond_(r) {
+  return withLock_(function(){
+    var q=quoteFind_(r.token), d=quoteData_(q);
+    if(!/^[a-f0-9]{32,64}$/.test(String(r.requestId||''))) throw new Error('Invalid response ID.');
+    if(d.response && d.response.requestId===r.requestId) return {id:q.id};
+    if(q.status!=='open') throw new Error('A response has already been sent. Contact the store.');
+    if(!Array.isArray(r.items)||!r.items.length||r.items.length>d.items.length) throw new Error('Invalid selection.');
+    var seen={}, selected=r.items.map(function(l){
+      var id=Number(l.id), qty=Number(l.qty), p=d.items.filter(function(x){return x.id===id;})[0];
+      if(!p||seen[id]||!isFinite(qty)||qty<=0||qty>9999||Math.abs(Math.round(qty*1000)-qty*1000)>0.000001) throw new Error('Invalid selection.');
+      seen[id]=true; return Object.assign({},p,{qty:qty});
+    });
+    d.response={requestId:r.requestId,items:selected,name:str_(r.name,80),phone:str_(r.phone,24),note:str_(r.note,300),at:new Date().toISOString()};
+    q.data=JSON.stringify(d);
+    if(q.data.length>45000) throw new Error('Quote response is too large.');
+    q.status='responded'; writeRow_('PriceQuotes',q._row,q);
+    return {id:q.id};
+  });
+}
+// Online storefront requests are leads, never sales or issued quotations.
+function shopQuoteRequest_(r) {
+  return withLock_(function(){
+    var catalog=shopCatalog_(), sh=shopOrdersSheet_(), requestId=String(r.requestId||'');
+    if(!/^[a-f0-9][a-f0-9-]{31,63}$/i.test(requestId)) throw new Error('Invalid request ID.');
+    var rows=sh.getDataRange().getValues();
+    for(var i=1;i<rows.length;i++) if(String(rows[i][1])===requestId) return {orderId:String(rows[i][0])};
+    var name=shopText_(r.name,80), phone=String(r.phone||'').trim();
+    if(!name || !/^\+?[0-9 ()-]{7,24}$/.test(phone)) throw new Error('Enter a name and contact phone.');
+    if(!Array.isArray(r.items)||!r.items.length||r.items.length>50) throw new Error('Invalid selection.');
+    var seen={}, total=0, items=r.items.map(function(l){
+      var id=Number(l.id), qty=Number(l.qty), p=catalog.products.filter(function(x){return x.id===id;})[0];
+      if(!p||seen[id]||!isFinite(qty)||qty<=0||qty>9999) throw new Error('An item is unavailable.');
+      seen[id]=true; total=r2_(total+p.price*qty);
+      return {id:id,name:p.name,qty:qty,price:p.price};
+    });
+    var id='WEB-Q-'+Utilities.getUuid();
+    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),'',JSON.stringify(items),total,'Quote requested','','']);
+    return {orderId:id};
+  });
+}
 
 

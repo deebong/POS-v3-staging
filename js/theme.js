@@ -59,6 +59,7 @@ export function applyTheme(settings = {}) {
   const resolvedTheme = themeMode === "system"
     ? (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light")
     : themeMode;
+  root.setAttribute("data-dashboard-style", ["classic","contour","prism"].includes(settings.dashboardStyle) ? settings.dashboardStyle : "classic");
   root.setAttribute("data-sidebar", sidebar);
   root.setAttribute("data-theme", resolvedTheme);
 

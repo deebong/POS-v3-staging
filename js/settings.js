@@ -183,6 +183,11 @@ export async function mount(el) {
           </div>
           <div class="sec-head" style="margin:22px 0 14px"><span class="stat-icon violet">${icon("palette", "lg")}</span><div><h3>Appearance</h3><div class="muted">Your store's colours and how products are pictured</div></div></div>
           <div class="form-grid">
+            <div class="field span-2 dashboard-style-choice"><label for="dashboardStyle">Dashboard style</label>
+              <select class="input" id="dashboardStyle" name="dashboardStyle">
+                ${[["classic","Classic · Current appearance"],["contour","Contour · Crisp borders"],["prism","Prism · Soft colour and depth"]].map(([v,l])=>`<option value="${v}" ${(state.settings.dashboardStyle||"classic")===v?"selected":""}>${l}</option>`).join("")}
+              </select><span class="hint">Preview changes immediately. Save store details to keep your choice.</span>
+            </div>
             <div class="field span-2"><label>Brand colour <span class="muted">(buttons, icons &amp; highlights)</span></label>
               <div class="swatches" id="swatches">
                 ${THEME_PRESETS.map(([c, n]) => `<button type="button" class="swatch" data-color="${c}" title="${n}" style="--c:${c}"></button>`).join("")}

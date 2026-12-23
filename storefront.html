@@ -43,7 +43,7 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <aside class="cart" id="cartPanel"><div class="line"><h2>Your cart</h2><button id="closeCart" class="mobileCart">Close</button></div>
 <div id="lines"></div><div class="summary"><div class="line"><b>Goods total</b><b id="total">₹0.00</b></div>
 <p class="muted">Delivery charges and final payment are confirmed by the store.</p></div>
-<button id="checkout" class="primary" disabled>Request checkout</button></aside>
+<button id="checkout" class="primary" disabled>Request checkout</button><button id="requestQuote" disabled style="width:100%;margin-top:8px">Request price quote</button></aside>
 </div>
 <dialog id="checkoutDialog"><div class="line"><h2>Checkout</h2><button id="closeDialog" type="button">Close</button></div>
 <div id="checkoutSummary" class="summary"></div><form id="order"><label>Name<input name="name" required maxlength="80" autocomplete="name"></label>
@@ -54,6 +54,10 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <dialog id="confirmation"><h2>Order request received</h2><p class="muted" id="reference"></p>
 <div id="confirmedItems" class="summary"></div><p id="confirmationWarning" role="status"></p><p class="muted">The store will review your request and confirm availability and payment. A bill is issued after the store completes billing.</p>
 <button id="done" class="primary" style="margin-top:16px">Continue shopping</button></dialog>
+<dialog id="quoteDialog"><div class="line"><h2>Request a quotation</h2><button id="closeQuote" type="button">Close</button></div>
+<p class="muted">The store will review your selection. No order or payment is created.</p>
+<form id="quoteRequestForm"><label>Name<input name="name" required maxlength="80"></label><label>Contact phone<input name="phone" type="tel" required maxlength="24"></label>
+<button class="primary">Send quote request</button><p id="quoteMessage" role="status"></p></form></dialog>
 <dialog id="accountDialog"><div class="line"><h2 id="accountTitle">Customer sign-in</h2><button id="accountClose" type="button">Close</button></div>
 <form id="emailForm"><label>Registered email<input id="accountEmail" type="email" required maxlength="160" autocomplete="email"></label><button class="primary">Email sign-in code</button></form>
 <form id="codeForm" hidden><label>Six-digit code<input id="accountCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary">Verify code</button><button id="backEmail" type="button">Use another email</button></form>
@@ -62,7 +66,7 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <script>
 const ENDPOINT = '__POS_ENDPOINT__';
 const $=id=>document.getElementById(id);
-let products=[], cart=new Map(), category=null, requestId='', session='', challenge='', customer=null, waAvailable=false;
+let products=[], cart=new Map(), category=null, requestId='', quoteRequestId='', session='', challenge='', customer=null, waAvailable=false;
 async function api(action,data={}){
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(ENDPOINT)) throw Error('Store connection is not configured.');
  const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...data}),redirect:'follow'});
@@ -72,7 +76,7 @@ const money=n=>'₹'+Number(n).toFixed(2);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
 function change(id,qty){const p=products.find(x=>x.id===id);if(!p)return;
- if(qty<=0)cart.delete(id);else cart.set(id,Math.min(qty,p.stock));requestId='';render();}
+ if(qty<=0)cart.delete(id);else cart.set(id,Math.min(qty,p.stock));requestId='';quoteRequestId='';render();}
 function render(){
  const cats=[...new Set(products.map(p=>p.category||'Other'))].sort();
  const nav=$('categoryList');nav.replaceChildren();
@@ -107,7 +111,7 @@ function render(){
  }
  if(!count)lines.append(el('p','Your cart is empty.','muted'));
  $('total').textContent=money(total);$('cartJump').textContent='Cart ('+count+')';
- $('checkout').disabled=!count;$('submit').disabled=!count;
+ $('checkout').disabled=!count;$('requestQuote').disabled=!count;$('submit').disabled=!count;
 }
 $('search').oninput=render;$('sort').onchange=render;
 $('cartJump').onclick=()=>$('cartPanel').classList.add('open');
@@ -120,6 +124,18 @@ function orderSummary(target){
  }
  const row=el('div',null,'line');row.append(el('b','Goods total'),el('b',money(total)));node.append(row);
 }
+$('requestQuote').onclick=()=>{$('quoteMessage').textContent='';$('quoteDialog').showModal();};
+$('closeQuote').onclick=()=>$('quoteDialog').close();
+$('quoteRequestForm').onsubmit=async e=>{
+ e.preventDefault();if(!cart.size)return;
+ const f=new FormData(e.target), button=e.target.querySelector('button');button.disabled=true;
+ try{
+  if(!quoteRequestId)quoteRequestId=crypto.randomUUID();
+  const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),items:[...cart].map(([id,qty])=>({id,qty}))});
+  $('quoteMessage').textContent='Quote request received. Reference '+r.orderId;
+  cart.clear();requestId='';quoteRequestId='';render();e.target.reset();
+ }catch(err){$('quoteMessage').textContent=err.message+' You can retry.';}finally{button.disabled=false;}
+};
 $('checkout').onclick=()=>{
  $('orderMessage').textContent='';orderSummary('checkoutSummary');
  const f=$('order');f.elements.name.value=customer?.name||'';f.elements.phone.value=customer?.phone||'';f.elements.address.value=customer?.address||'';

@@ -100,7 +100,7 @@ export async function mount(el) {
   const staffName = activeStaff?.name || activeStaff?.username || "there";
 
   el.innerHTML = `
-  <div class="view-enter">
+  <div class="view-enter dashboard-layout">
     <div class="page-head">
       <div><h2>${greeting()}, ${esc(staffName)} 👋</h2><p>Here's how ${esc(state.settings.storeName)} is doing today.</p></div>
       <div class="actions">

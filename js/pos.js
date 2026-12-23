@@ -1,3 +1,4 @@
+import { openQuoteDraft, openQuoteList } from "./quotes.js";
 import { openKitchenPrint } from "./kitchen-print.js";
 import { splitPlan } from "./data/split-billing.js";
 import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";
@@ -396,6 +397,7 @@ function renderCart() {
     }
     <div class="sum-row"><span>${esc(state.settings.taxLabel)}</span><b>${money(calc.tax)}</b></div>
     <div class="sum-total"><span>Total</span><b>${money(calc.total)}</b></div>
+    <button class="btn btn-outline btn-block" id="btnQuote" ${!count || S.tableOrder ? "disabled" : ""}>Price quotation</button>
     <button class="btn btn-primary btn-lg btn-block" id="btnPay" ${count ? "" : "disabled"}>
       ${icon("card")} Charge ${money(calc.total)} <span class="kbd">F9</span>
     </button>`;
@@ -654,6 +656,34 @@ async function openPayment() {
   render();
 }
 
+function loadQuoteCart(items,quote) {
+  if(S.tableOrder || cartItems().length) {toast("Clear or hold the current order first.","warn");return false;}
+  const lines=[];
+  for(const item of items) {
+    const p=productById(Number(item.id));
+    if(!p || !p.isActive || !Number.isFinite(Number(item.qty)) || item.qty<=0 || availableStock(p)<item.qty) {
+      toast("An item is unavailable. Refresh inventory before billing.","warn");return false;
+    }
+    lines.push({productId:p.id,sku:p.sku,qty:Number(item.qty)});
+  }
+  if(!lines.length)return false;
+  S.cart=lines; S.discount={type:"none",value:0};
+  S.customer={name:quote.response?.name||quote.customerName||"",phone:quote.response?.phone||quote.customerPhone||"",address:""};
+  persist();syncInputs();changed();
+  toast("Loaded at current prices. Reapply any approved discount before charging.");
+  return true;
+}
+function takeOnlineQuoteRequest() {
+  let raw;
+  try {raw=sessionStorage.getItem("marvels.quoteRequest");sessionStorage.removeItem("marvels.quoteRequest");} catch {return;}
+  if(!raw)return;
+  try {
+    const q=JSON.parse(raw);
+    if(Date.now()-Number(q.at)>300000 || !Array.isArray(q.items))return;
+    loadQuoteCart(q.items,{customerName:q.name,customerPhone:q.phone});
+  } catch {toast("Could not load the online quote request.","warn");}
+}
+
 /* ---------- hold / recall ---------- */
 function holdOrder() {
   if (tableMode()) return toast("Use Hold order to park this table order.", "warn");
@@ -802,6 +832,7 @@ export async function mount(el) {
       <div class="cart-head">
         <h3>Current order</h3><span class="count" id="cartCount">0</span>
         <div class="tools">
+          <button class="btn btn-sm btn-outline" id="btnQuotes" title="Price quotations">Quotes</button>
           <button class="btn btn-sm btn-outline" id="btnHeld" title="Held orders">${icon("list", "sm")} Held <span class="count hidden" id="heldCount" style="background:var(--amber-50);color:#b26a00;padding:0 7px;border-radius:99px;font-weight:800"></span></button>
           <button class="icon-btn bordered" id="btnHold" title="Put order on hold (F8)">${icon("pause")}</button>
           <button class="icon-btn danger bordered" id="btnClear" title="Clear order">${icon("trash")}</button>
@@ -959,6 +990,8 @@ export async function mount(el) {
       S.discount = { type: "none", value: 0 };
       S.discountOpen = false;
       changed();
+    } else if (e.target.closest("#btnQuote")) {
+      openQuoteDraft({items:S.cart.map(l=>({id:l.productId,qty:l.qty})),discount:S.discount,customerName:S.customer.name});
     } else if (e.target.closest("#btnPay")) {
       openPayment();
     }
@@ -968,6 +1001,8 @@ export async function mount(el) {
   });
 
   $("#btnHold", el).onclick = holdOrder;
+  takeOnlineQuoteRequest();
+  $("#btnQuotes", el).onclick = () => openQuoteList(loadQuoteCart);
   $("#btnHeld", el).onclick = openHeld;
   $("#btnClear", el).onclick = async () => {
     if (!cartItems().length) return;

@@ -42,7 +42,8 @@ export function mountStorefront(root) {
        ${o.customerId?`<p class="muted">Verified customer linked · ${esc(o.customerId)}</p>`:"<p class=\"muted\">Guest order</p>"}
        ${o.invoiceNo?`<p>Invoice: ${esc(o.invoiceNo)}</p><button type="button" class="btn btn-outline" data-share-invoice="${esc(o.invoiceNo)}">Share receipt on WhatsApp</button>`:o.customerId?`<div style="display:flex;gap:8px"><input class="input" data-invoice="${esc(o.id)}" placeholder="Completed invoice number"><button type="button" data-link="${esc(o.id)}" class="btn btn-outline">Link invoice</button></div>`:""}
        <p>${o.items.map(i=>esc(i.name)+" × "+Number(i.qty)).join(", ")} · ${money(o.total)}</p>
-       ${o.status==="Pending"?`<button data-id="${esc(o.id)}" data-status="Reviewed">Mark reviewed</button> <button data-id="${esc(o.id)}" data-status="Cancelled">Cancel request</button>`:""}</div>`).join("")||"<p>No orders yet.</p>"}</div>`;
+       ${o.status==="Quote requested"?`<button class="btn btn-outline" data-prepare-quote="${esc(o.id)}">Prepare quotation in billing</button>`:""}
+       ${["Pending","Quote requested"].includes(o.status)?`<button data-id="${esc(o.id)}" data-status="Reviewed">Mark reviewed</button> <button data-id="${esc(o.id)}" data-status="Cancelled">Cancel request</button>`:""}</div>`).join("")||"<p>No orders yet.</p>"}</div>`;
     const form=box.querySelector("form"), picker=box.querySelector("#productPicker");
     const selected=new Set(c.ids.map(Number));
     const products=state.products.filter(p=>p.isActive);
@@ -104,6 +105,14 @@ export function mountStorefront(root) {
         const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       } catch(err){toast(err.message,"error");}
     };
+    box.querySelectorAll("[data-prepare-quote]").forEach(b=>b.onclick=()=>{
+      const order=current.orders.find(o=>o.id===b.dataset.prepareQuote);
+      if(!order)return;
+      try {
+        sessionStorage.setItem("marvels.quoteRequest",JSON.stringify({items:order.items,name:order.name,phone:order.phone,at:Date.now()}));
+        location.hash="#/pos";
+      } catch {toast("Could not open billing.","error");}
+    });
     box.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>{
       const input=[...box.querySelectorAll("[data-invoice]")].find(i=>i.dataset.invoice===b.dataset.link);
       if(!input?.value.trim())return toast("Enter the completed invoice number.","warn");

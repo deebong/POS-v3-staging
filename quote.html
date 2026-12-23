@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Price quotation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f5;color:#17332f;font:16px system-ui,sans-serif}
+main{max-width:850px;margin:32px auto;padding:22px;background:white;border:1px solid #d8e6e2;border-radius:18px;box-shadow:0 12px 36px #17332f0d}
+h1,h2,p{margin:0 0 12px}.muted{color:#526861;font-size:.9rem}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:12px 5px;border-bottom:1px solid #dce7e4}
+input,textarea,button{font:inherit;border:1px solid #bacdc6;border-radius:9px;padding:10px}input,textarea{width:100%}input[type=number]{width:90px}
+button{cursor:pointer;background:#087c61;color:white;font-weight:650}button:disabled{opacity:.55;cursor:default}
+label{display:grid;gap:6px;margin:12px 0}.total{display:flex;justify-content:space-between;padding:8px 0}.actions{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){main{margin:10px;padding:14px}th,td{font-size:.88rem}input[type=number]{width:70px}}
+@media print{button,#customerFields,.actions{display:none}body,main{background:white;box-shadow:none;border:0;margin:0}}
+</style></head><body><main><p class="muted">Marvels POS � Price quotation</p><h1 id="title">Loading quotation.</h1>
+<p id="status" role="status" class="muted"></p><section id="content" hidden>
+<p id="meta" class="muted"></p><form id="quoteForm"><table><thead><tr><th>Item</th><th>Rate</th><th>Quantity</th></tr></thead><tbody id="lines"></tbody></table>
+<div id="totals"></div><p class="muted">Prices are quoted estimates. The store confirms availability and final prices before billing.</p>
+<div id="customerFields"><label>Your name (optional)<input id="name" maxlength="80"></label>
+<label>Phone (optional)<input id="phone" type="tel" maxlength="24"></label>
+<label>Message to store (optional)<textarea id="note" maxlength="300" rows="2"></textarea></label></div>
+<div class="actions"><button id="send" type="submit">Send order request to store</button><button id="print" type="button">Print / save PDF</button></div>
+</form></section></main><script type="module" src="./js/quote-public.js"></script></body></html>
+
