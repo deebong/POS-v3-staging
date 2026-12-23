@@ -1030,6 +1030,7 @@ export async function mount(el) {
       // admin session is valid before uploading branding files or saving settings.
       await ensureSettingsAuth();
       const values = read();
+      values.dashboardStyle = form.querySelector('[name="dashboardStyle"]').value;
       values.invoiceTimezone=String(values.invoiceTimezone||"Asia/Kolkata").trim();
       try{new Intl.DateTimeFormat("en",{timeZone:values.invoiceTimezone}).format(new Date());}catch{throw new Error("Enter a valid IANA timezone, such as Asia/Kolkata.");}
       if(values.invoiceTimezone!==(state.settings.invoiceTimezone||"Asia/Kolkata")){
@@ -1114,6 +1115,9 @@ export async function mount(el) {
       if (saved.productLabelCode !== values.productLabelCode) {
         throw new Error("Product label code was not saved");
       }
+      if (saved.dashboardStyle !== values.dashboardStyle) {
+        throw new Error("Dashboard style was not saved");
+      }
       applyTheme(state.settings);
       window.dispatchEvent(new CustomEvent("settings:changed"));
       toast(getConfig().mode === "hybrid" && !navigator.onLine ? "Saved on this PC — will sync when online" : "Store details saved");
@@ -1194,4 +1198,5 @@ export async function mount(el) {
   }
 
 }
+
 
