@@ -161,13 +161,15 @@ async function selectTable(requested = "") {
     const { orders = [] } = await listTableOrders();
     if (!root?.isConnected) return;
     const cfg = tableConfig();
+    const availableTables = cfg.enabled ? cfg.tables : cfg.tables.filter(t=>orders.some(o=>o.status==="open" && o.table===t));
+    if (requested && !availableTables.includes(requested)) return toast("This table has no open order. Refresh the table list.", "warn");
     const modal = openModal({title:"Select a table", sub:"Open an existing order or start a new one", size:"md",
-      body:`<div class="pos-table-picker">${cfg.tables.map(t=>{
+      body:`<div class="pos-table-picker">${availableTables.map(t=>{
         const o=orders.find(x=>x.status==="open" && x.table===t);
         return `<button class="btn btn-outline" data-table-pick="${esc(t)}"><b>${esc(t)}</b><small>${o ? "Open order" : "Available"}</small></button>`;
       }).join("")}</div>`});
     const choose = async t => {
-      if (!cfg.tables.includes(t)) return;
+      if (!availableTables.includes(t)) return;
       if ((S.cart.length || S.tableOrder) && !await confirmDialog({title:"Switch table?",message:"Unsaved changes in the current billing cart will be discarded. Saved table orders remain on the server.",confirmText:"Switch table"})) return;
       const o=orders.find(x=>x.status==="open" && x.table===t);
       resetOrder();
@@ -817,7 +819,7 @@ export async function mount(el) {
     const b=e.target.closest("[data-table-action]"); if(b) void tableAction(b.dataset.tableAction);
   });
   const requestedTable=new URLSearchParams(location.hash.split("?")[1] || "").get("table");
-  if(requestedTable && tableConfig().enabled) void selectTable(requestedTable);
+  if(requestedTable) void selectTable(requestedTable);
   renderCats();
   renderGrid();
   renderCart();
