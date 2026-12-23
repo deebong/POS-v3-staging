@@ -100,3 +100,18 @@
 .table-management .restaurant-history>div{min-width:0;overflow-wrap:anywhere}
 .table-management .restaurant-history:last-child{border-bottom:0;padding-bottom:0}
 @media(max-width:600px){.table-management .restaurant-page-actions{justify-content:flex-start}}
+
+/* Reservation editor: consistent field spacing and aligned actions. */
+.restaurant-board > .card:has(#reservationForm){min-width:0;container-type:inline-size}
+.restaurant-board > .card:has(#reservationForm) > h3{margin:0 0 20px}
+#reservationForm{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+#reservationForm .field{display:grid;gap:7px;margin:0;min-width:0;align-content:start}
+#reservationForm .input,#reservationForm .select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#reservationForm .muted{margin:0;line-height:1.5}
+#reservationForm .restaurant-actions{margin:2px 0 0;padding-top:16px;border-top:1px solid var(--border,#cbd5e1);justify-content:space-between;gap:10px}
+#reservationForm .restaurant-actions [data-res="close"]{order:-1}
+@container (min-width:480px){
+  #reservationForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #reservationForm .field:nth-of-type(3),#reservationForm .muted,#reservationForm .restaurant-actions{grid-column:1/-1}
+}
+@media(max-width:480px){#reservationForm .restaurant-actions .btn{flex:1;min-width:0}}
