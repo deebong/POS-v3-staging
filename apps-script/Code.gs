@@ -930,7 +930,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1'],
+    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1', 'restaurant-draft-billing-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -2983,6 +2983,9 @@ function restaurantManage_(req) {
   var cfg=tableServiceConfig_(settingsMap_().pluginTableService || '{"enabled":false,"tables":[]}');
   if (String(req.operation || '').indexOf('reservation.')===0) return restaurantReservation_(req,cfg);
   var op=String(req.operation || ''), orders=restaurantRead_();
+  // Draft quotes never write an order. Draft settlement validates and pays under the same lock.
+  var draft=op==='quoteDraft' || op==='settleDraft';
+  if (draft) op=op==='quoteDraft'?'quote':'settle';
   if (op==='list') {
     var open=orders.filter(function(o){return o.status==='open';});
     var recent=orders.filter(function(o){return o.status!=='open';})
@@ -2993,7 +2996,7 @@ function restaurantManage_(req) {
   if (op==='kitchen.update') return kitchenUpdate_(orders,req);
   var id=restaurantId_(req.id), opId=restaurantId_(req.operationId || req.id);
   var r=orders.find(function(o){return o.id===id;});
-  if (op==='save' && !r) {
+  if ((op==='save' || draft) && !r) {
     if (!cfg.enabled) throw new Error('Table Service is paused. Enable it to start new orders.');
     if (Number(req.version)!==0) throw new Error('Order changed. Refresh and try again.');
     if (/^[\s]*[=+@-]/.test(String(req.table)) || cfg.tables.indexOf(req.table)<0 || orders.some(function(o){return o.status==='open' && o.table===req.table;}))
@@ -3017,7 +3020,7 @@ function restaurantManage_(req) {
   if (r.status!=='open') throw new Error('This order is already closed.');
   if (Number(req.version)!==r.version) throw new Error('Another counter changed this order. Refresh before editing.');
   if (cfg.tables.indexOf(r.table)<0) throw new Error('This table is no longer configured.');
-  if (op==='save') {
+  if (op==='save' || draft) {
     var products=readTable_('Products'), next=restaurantLines_(req.lines,products);
     next.forEach(function(l){
       var prior=r.lines.find(function(x){return x.productId===l.productId;});
@@ -3027,6 +3030,8 @@ function restaurantManage_(req) {
     });
     r.lines=next;
     if (req.billingContext) r.billingContext=restaurantBillingContext_(req.billingContext);
+  }
+  if (op==='save') {
     r.lastOp=opId;
   } else if (op==='ticket') {
     var changes=restaurantChanges_(r.lines,r.sent);
@@ -3046,7 +3051,7 @@ function restaurantManage_(req) {
     if (r.lines.length || Object.keys(r.sent).length) throw new Error('Remove all items and send kitchen cancellations first.');
     r.status='cancelled';
   } else if (op==='quote' || op==='settle') {
-    if (!r.lines.length || restaurantChanges_(r.lines,r.sent).length) throw new Error('Send all changes to the kitchen before settlement.');
+    if (!r.lines.length) throw new Error('Add at least one item before payment.');
     var products=readTable_('Products'), checked=restaurantLines_(r.lines,products);
     var lines=checked.map(function(l){
       var p=products.find(function(p){return Number(p.id)===l.productId;});
