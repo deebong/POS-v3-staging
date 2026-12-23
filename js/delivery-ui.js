@@ -1,3 +1,4 @@
+import { mountZoneEditor } from "./pro-settings-editors.js";
 import { backend, getConfig } from "./data/backend.js";
 import { state, saveSettings } from "./store.js";
 import { PLUGINS, pluginConfig, deliveryZones, DELIVERY_STATES, DELIVERY_LABELS } from "./data/plugins.js";
@@ -11,12 +12,13 @@ export function mountPluginSettings(root) {
   const field = name => form.elements.namedItem(name);
   field("enabled").checked = cfg.enabled;
   for (const k of ["fee","minimum","taxRate","hsn"]) field(k).value = cfg[k];
-  field("zones").value = cfg.zones.map(z => `${z.name} | ${z.fee}`).join("\n");
+  const zonesEditor=mountZoneEditor(form.querySelector("#deliveryZoneEditor"),cfg.zones);
   const ready = getConfig().mode === "local" || versionAtLeast(state.meta.scriptVersion, "3.2.0");
   const note = root.querySelector("#deliveryPluginNotice");
   if (!ready) {
     note.textContent = "Update Code.gs to 3.2.0 and sync before enabling Door Delivery zones.";
     field("enabled").disabled = true;
+    zonesEditor.setDisabled(true);
     form.querySelector("button[type=submit]").disabled = true;
   }
   form.addEventListener("submit", async e => {
@@ -26,11 +28,7 @@ export function mountPluginSettings(root) {
     const hsn=field("hsn").value.trim();
     let zones;
     try {
-      zones=deliveryZones(field("zones").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map((line,i)=>{
-        const parts=line.split("|");
-        if(parts.length!==2 || !parts[1].trim()) throw new Error("Enter each zone as Name | fee.");
-        return {id:`zone-${i+1}`,name:parts[0].trim(),fee:Number(parts[1].trim())};
-      }));
+      zones=deliveryZones(zonesEditor.values());
     } catch(err) { return toast(err.message, "error"); }
     const validMoney=n=>Number.isFinite(n)&&n>=0&&n<=1000000&&Math.round(n*100)===Math.round(n*100+1e-8)&&Math.abs(n*100-Math.round(n*100))<1e-6;
     if (!validMoney(fee)||!validMoney(minimum)||!Number.isFinite(taxRate)||taxRate<0||taxRate>100||
