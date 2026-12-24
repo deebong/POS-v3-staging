@@ -1,4 +1,5 @@
 import { buildDemoDb } from './sample.js';
+import { cosmeticsCatalog } from './cosmetics-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -105,8 +106,9 @@ const variants = {
 // own verified product photo intentionally keep the POS fallback instead of inheriting
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
-  const baseRows=catalog.rows.slice();
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
+  if (industry==='cosmetics' && cosmeticsCatalog.length>=100) { catalog.rows=cosmeticsCatalog; continue; }
+  const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
     row,
     ...variants[industry].map((label,variantIndex)=>[
