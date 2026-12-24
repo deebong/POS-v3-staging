@@ -37,14 +37,15 @@
       const source=document.createElement('a');source.className='showroom-source';source.href=sourceUrls[industry];source.target='_blank';source.rel='noopener noreferrer';source.textContent='Reference site';source.title='Open the public industry product reference';
       const workbook=document.createElement('button');workbook.type='button';workbook.className='btn btn-outline demo-workbook';workbook.textContent='Demo sheets';workbook.setAttribute('aria-label','Download demo sheets');
       workbook.onclick=async()=>{try{const {backend}=await import('../js/data/backend.js');const {local}=await backend.exportData();const {downloadDemoSheets}=await import('../js/showroom-sheets.js');downloadDemoSheets(local,industry);}catch(e){label.textContent='Demo export failed';}};
-      const reset=document.createElement('button');reset.type='button';reset.className='btn btn-outline demo-reset';reset.textContent='Reset demo';
+      const reset=document.createElement('button');reset.type='button';reset.className='btn btn-outline demo-reset';reset.textContent='Reset demo';reset.title='Restore this industry demo on this browser. Live stores and Google Sheets are not changed.';reset.setAttribute('aria-label','Reset this industry demo');
       reset.onclick=()=>{
         if(toolbar.querySelector('[data-confirm]'))return;
-        const confirm=document.createElement('button');confirm.type='button';confirm.dataset.confirm='1';confirm.className='btn btn-soft';confirm.textContent='Confirm reset';
+        const note=document.createElement('span');note.className='showroom-reset-note';note.textContent='This clears saved changes in this demo and reloads its sample catalog. Live store data is not touched.';
+        const confirm=document.createElement('button');confirm.type='button';confirm.dataset.confirm='1';confirm.className='btn btn-soft';confirm.textContent='Reset this demo';
         const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent='Cancel';
-        cancel.onclick=()=>{confirm.remove();cancel.remove();};
-        confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();nativeSession.removeItem(key);location.assign(location.pathname+'?industry='+encodeURIComponent(industry)+'#/dashboard');}catch(e){label.textContent='Reset failed';confirm.disabled=false;}};
-        toolbar.append(confirm,cancel);
+        cancel.onclick=()=>{note.remove();confirm.remove();cancel.remove();};
+        confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();nativeSession.removeItem(key);location.assign(location.pathname+'?industry='+encodeURIComponent(industry)+'#/dashboard');}catch(e){note.textContent='Reset failed. Your demo data was not cleared.';confirm.disabled=false;}};
+        toolbar.append(note,confirm,cancel);
       };
       toolbar.append(label,source,all,workbook,reset);
       const sync=host.querySelector('#syncPill');
