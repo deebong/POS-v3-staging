@@ -1,12 +1,12 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "marvels-industry-showroom-v18";
+const VERSION = "marvels-industry-showroom-v19";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
 const ASSETS = [
-  "showroom/index.html", "js/showroom-boot.js", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
+  "showroom/index.html", "js/showroom-boot.js", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/cosmetics-catalog.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
   "js/kitchen-print.js", "css/kitchen-print.css",
   "js/pro-settings-editors.js", "css/pro-settings-editors.css",
   "js/restaurant-kitchen.js", "css/restaurant-kitchen.css",
