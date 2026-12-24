@@ -76,7 +76,7 @@ export function initPwa() {
   // Offline start is a bonus: if the service worker is blocked (policies, extensions, test tools),
   // the POS must still work normally, so nothing here is allowed to throw.
   try {
-    Promise.resolve(navigator.serviceWorker.register("sw.js", { scope: "./" }))
+    Promise.resolve(navigator.serviceWorker.register(window.__MARVELS_SHOWROOM__ ? "../sw.js" : "sw.js", { scope: window.__MARVELS_SHOWROOM__ ? "../" : "./" }))
       .then((reg) => {
         if (!reg) return;
         if (reg.waiting && navigator.serviceWorker.controller) activateUpdate(reg);
