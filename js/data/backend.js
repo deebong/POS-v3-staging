@@ -11,6 +11,7 @@ const KEY = "pos.backend.v1";
 const DEVICE_KEY = "pos.device.v1";
 
 export function getConfig() {
+  if (window.__MARVELS_SHOWROOM__) return { mode: "local", url: "", key: "" };
   let c = null;
   try {
     c = JSON.parse(localStorage.getItem(KEY));
@@ -60,6 +61,10 @@ function resetAdapter() {
 }
 
 export function saveConfig(cfg) {
+  if (window.__MARVELS_SHOWROOM__) {
+    if (cfg.mode !== "local") throw new Error("Cloud connections are unavailable in the public demo.");
+    return;
+  }
   localStorage.setItem(KEY, JSON.stringify(cfg));
   resetAdapter();
 }
@@ -100,3 +105,4 @@ export const backend = Object.fromEntries(
     },
   ]),
 );
+

@@ -86,10 +86,10 @@ const rand = (n) => Math.floor(Math.random() * n);
 const CUSTOMERS = ["Priya Sharma", "Rahul Verma", "Ananya Iyer", "Arjun Nair", "Sneha Patel", "Vikram Rao", "Meera Joshi", "Walk-in customer"];
 
 /** Fresh demo database: catalogue + 14 days of sales history. */
-export function buildDemoDb() {
+export function buildDemoDb({ products = sampleProducts(), settings = {} } = {}) {
   const db = emptyDb();
-  db.settings = { ...DEFAULT_SETTINGS };
-  importProducts(db, { products: sampleProducts() });
+  db.settings = { ...DEFAULT_SETTINGS, ...settings };
+  importProducts(db, { products });
 
   const now = Date.now();
   const startToday = new Date();
@@ -107,12 +107,14 @@ export function buildDemoDb() {
         ts = startToday.getTime() - d * 86400000 + (8 + Math.random() * 12) * 3600000;
       }
       const picked = new Set();
-      const lineCount = 1 + rand(6);
-      while (picked.size < lineCount) picked.add(rand(db.products.length));
+      const eligible = db.products.map((p,i)=>p.deviceSerial?-1:i).filter(i=>i>=0);
+      if (!eligible.length) eligible.push(...db.products.map((_,i)=>i));
+      const lineCount = 1 + rand(Math.min(6, eligible.length));
+      while (picked.size < lineCount) picked.add(eligible[rand(eligible.length)]);
       const chosen = [...picked].map((idx) => {
         const p = db.products[idx];
         const weighed = p.unit === "kg" || p.unit === "l";
-        const qty = weighed ? Math.round((0.3 + Math.random() * 2) * 4) / 4 : 1 + (Math.random() < 0.3 ? rand(3) : 0);
+        const qty = p.deviceSerial ? 1 : weighed ? Math.round((0.3 + Math.random() * 2) * 4) / 4 : 1 + (Math.random() < 0.3 ? rand(3) : 0);
         return { p, qty };
       });
       const disc = Math.random() < 0.1;
@@ -184,3 +186,4 @@ export function demoPayload() {
     sales: db.sales.map(({ id, clientRef, ...s }) => ({ ...s, items: bySale.get(id) || [] })), // eslint-disable-line no-unused-vars
   };
 }
+

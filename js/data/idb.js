@@ -1,7 +1,7 @@
 // Marvels POS IndexedDB key/value store.
 // Old installs used a prior database name. We migrate data lazily, before the first read/write,
 // only when the browser can enumerate databases. The original DB stays intact until data is copied.
-const DB_NAME = "marvels-pos";
+const DB_NAME = window.__MARVELS_SHOWROOM__ ? "marvels-showroom-" + window.__MARVELS_SHOWROOM__.id : "marvels-pos";
 const LEGACY_DB_NAME = ["fresh", "mart-pos"].join("");
 const STORE = "kv";
 let dbPromise = null;
@@ -24,6 +24,7 @@ function openNamedDatabase(name, createStore) {
 }
 
 async function migrateLegacyDatabase() {
+  if (window.__MARVELS_SHOWROOM__) return false;
   if (migrationPromise) return migrationPromise;
   migrationPromise = (async () => {
     if (!("indexedDB" in window) || typeof indexedDB.databases !== "function") return false;
@@ -117,6 +118,7 @@ function tx(mode, fn) {
 }
 
 export const idb = {
+  clear: () => tx("readwrite", (s) => s.clear()),
   get: (key) => tx("readonly", (s) => s.get(key)),
   set: (key, value) => tx("readwrite", (s) => s.put(value, key)),
   del: (key) => tx("readwrite", (s) => s.delete(key)),
@@ -126,3 +128,4 @@ export const idb = {
       for (const [k, v] of entries) s.put(v, k);
     }),
 };
+

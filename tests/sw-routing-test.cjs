@@ -9,6 +9,7 @@ async function navigate(url){let result;handlers.fetch({request:{method:'GET',mo
   assert.equal((await navigate('https://example.test/pos/'+page+'?test=1#token')).cached,'https://example.test/pos/'+page);
  }
  assert.equal((await navigate('https://example.test/pos/')).cached,'https://example.test/pos/index.html');
+ assert.equal((await navigate('https://example.test/pos/showroom/index.html?industry=computer')).cached,'https://example.test/pos/showroom/index.html');
  assert.equal((await navigate('https://example.test/pos/index.html#/pos')).cached,'https://example.test/pos/index.html');
  console.log('Standalone navigation and POS shell routing passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

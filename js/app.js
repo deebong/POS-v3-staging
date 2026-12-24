@@ -261,7 +261,7 @@ function startPolling() {
   window.addEventListener("online", () => { renderSync(); if (getConfig().mode === "sheets") refreshData(); });
   window.addEventListener("offline", renderSync);
 }
-function renderInstall() { $("#installBtn").classList.toggle("hidden", pwa.installed); renderInstallBar(); }
+function renderInstall() { $("#installBtn").classList.toggle("hidden", pwa.installed || !!window.__MARVELS_SHOWROOM__); if (!window.__MARVELS_SHOWROOM__) renderInstallBar(); }
 // One shared, role-filtered navigation tree. Mobile opening never changes the
 // saved desktop preference; tablets default to the compact rail.
 const mobileNav = window.matchMedia("(max-width: 760px)");
@@ -385,8 +385,12 @@ async function init() {
     bootView.innerHTML = `<div class="boot-state"><div class="boot-card"><div class="boot-icon">${icon("sync")}</div><b>Preparing your counter</b><span>Loading products, stock and invoices. Please wait…</span></div></div>`;
     hydrateIcons(bootView);
   }
-  applySharedStoreConfigFromUrl();
+  if (!window.__MARVELS_SHOWROOM__) applySharedStoreConfigFromUrl();
   await initStaff();
+  if (window.__MARVELS_SHOWROOM__) {
+    await backend.bootstrap(); // Seed the isolated catalogue before the installer check.
+    await staff.initShowroomStaff();
+  }
   renderOperator();
   const installation = await checkInstallation();
   if (!installation.installed) {
@@ -430,8 +434,10 @@ async function init() {
   await dataReady;
   navigate();
   renderBrandLogo();
-  initPwa();
-  await singleWindowGuard();
+  if (!window.__MARVELS_SHOWROOM__) {
+    initPwa();
+    await singleWindowGuard();
+  }
   tickClock();
   setInterval(tickClock, 20000);
   setInterval(async () => { const u = await refreshStaffSession(); if (!u) { renderOperator(); location.hash = "#/dashboard"; await loginStaff(); renderOperator(); } }, 60000);
@@ -507,4 +513,5 @@ async function init() {
   procurement.resumeProcurement().catch(()=>{});
 }
 init();
+
 

@@ -1,7 +1,7 @@
 // Shared table-order transport. Orders are authoritative on the connected server.
 import { backend, getConfig } from "./backend.js";
 export function tableOrdersAvailable(meta) {
-  return getConfig().mode !== "local" && navigator.onLine &&
+  return (window.__MARVELS_SHOWROOM__ || (getConfig().mode !== "local" && navigator.onLine)) &&
     meta.features?.includes("adaptive-table-v1");
 }
 export function kitchenChanges(order, cart = []) {
@@ -20,3 +20,4 @@ export function tableRequest(operation, order, extra = {}) {
     version: order.version || 0, operationId: crypto.randomUUID(), ...extra });
 }
 export function listTableOrders() { return backend.restaurantManage({ operation: "list" }); }
+

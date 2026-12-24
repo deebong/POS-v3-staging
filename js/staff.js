@@ -201,6 +201,18 @@ export async function initStaff() {
   return currentStaff();
 }
 
+// Public showroom identities exist only in the isolated browser database.
+export async function initShowroomStaff() {
+  if (!window.__MARVELS_SHOWROOM__) return;
+  await initStaff();
+  if (currentStaff()) return;
+  const admin = activeUsers().find(u => u.role === "admin");
+  if (admin) { currentId = admin.id; await persistSession(); return; }
+  if (activeUsers().length) throw new Error("Reset this demo session to continue.");
+  const random = crypto.getRandomValues(new Uint32Array(1))[0];
+  await provisionInitialAdmin({name:"Demo operator", username:"demo", pin:String(100000 + random % 900000)});
+}
+
 export async function adoptServerStaff(serverUser, pin) {
   const existing=getUser(serverUser.id);
   // The successful server challenge derived this verifier from the PIN entered here.
@@ -934,3 +946,4 @@ window.addEventListener("staff:changed",()=>{if(root?.isConnected)render();});
 
 // Core inventory refreshes must not trigger another staff-directory network read.
 export function refresh(){if(location.hash==="#/staff"&&can("staff"))render();}
+

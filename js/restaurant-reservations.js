@@ -10,7 +10,7 @@ const bounds=()=>{
   const a=new Date(day+"T00:00:00"), b=new Date(a); b.setDate(b.getDate()+1);
   return {from:a.toISOString(),to:b.toISOString()};
 };
-const ready=()=>getConfig().mode!=="local" && navigator.onLine && state.meta.features.includes("restaurant-reservations-v1");
+const ready=()=>(window.__MARVELS_SHOWROOM__ || (getConfig().mode!=="local" && navigator.onLine)) && state.meta.features.includes("restaurant-reservations-v1");
 function render(){
   if(!root)return;
   if(!ready()){root.innerHTML='<div class="card card-pad"><h3>Reservations unavailable</h3><p>Connect to the updated Apps Script backend and sync while online.</p><a href="#/restaurant">Back to tables</a></div>';return;}
@@ -94,3 +94,4 @@ export function unmount(){
   if(root){root.removeEventListener("click",click);root.removeEventListener("submit",submit);root.removeEventListener("change",change);}
   root=null;
 }
+

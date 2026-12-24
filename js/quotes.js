@@ -2,16 +2,20 @@ import { getConfig } from "./data/backend.js";
 import { isDirectUrl } from "./data/direct-config.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { ensureOnlineStaffAuth } from "./staff.js";
+import { backend } from "./data/backend.js";
+import { showroomQuote } from "./data/showroom-quotes.js";
 import { esc, money, openModal, toast, confirmDialog } from "./ui.js";
 
 const token = () => "qt-" + Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,"0")).join("");
 function api() {
+  if(window.__MARVELS_SHOWROOM__) return {url:""};
   const cfg=getConfig();
   if(!cfg.url || cfg.mode==="local" || isDirectUrl(cfg.url)) throw new Error("Connect an Apps Script store to use shared quotations.");
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(cfg.url)) throw new Error("Use the direct Google Apps Script Web App URL for shared quotations.");
   return {client:createSheetsAdapter(cfg),url:cfg.url};
 }
 async function request(operation, payload={}) {
+  if(window.__MARVELS_SHOWROOM__) return showroomQuote(operation,payload,await backend.bootstrap());
   const {client}=api();
   if(!await ensureOnlineStaffAuth()) throw new Error("Sign in again to manage quotations.");
   return client.request("quoteManage",{operation,...payload},{retries:0,timeoutMs:45000});
@@ -72,6 +76,13 @@ export function openQuoteDraft({items,discount,customerName}) {
     try {
       const r=await request("create",{token:t,items,customerName:m.$("[data-name]").value,
         discountType:discount.type,discountValue:discount.value});
+      if(window.__MARVELS_SHOWROOM__) {
+        m.body.innerHTML=paper(r.quote)+'<p class="muted">Demo quote saved in this browser. Customer sharing requires a connected store.</p>';
+        m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-primary" data-close>Done</button>';
+        m.$("[data-print]").onclick=()=>printPaper(r.quote);
+        m.$("[data-close]").onclick=()=>m.close();
+        return;
+      }
       const link=shareUrl(cfg.url,t);
       m.body.innerHTML=paper(r.quote)+`<label>Customer link<input class="input" readonly data-link value="${esc(link)}"></label>`;
       m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-outline" data-copy>Copy link</button><button class="btn btn-primary" data-wa>Share on WhatsApp</button>';
@@ -98,11 +109,12 @@ export async function openQuoteList(loadCart) {
         const detail=openModal({title:q.response?"Customer selection":"Quotation",sub:q.id,size:"lg",
           body:paper({...q,items:selected,totals:q.responseTotals||q.totals})+
             (q.response?`<p>${esc(q.response.name||"")} · ${esc(q.response.phone||"")} · ${esc(q.response.note||"")}</p>`:""),
-          footer:'<button class="btn btn-outline" data-close-detail>Close</button><button class="btn btn-primary" data-load>Load into billing</button><button class="btn btn-outline" data-rotate>New share link</button><button class="btn btn-outline" data-withdraw>Withdraw</button>'});
+          footer:'<button class="btn btn-outline" data-close-detail>Close</button><button class="btn btn-primary" data-load>Load into billing</button>'+(window.__MARVELS_SHOWROOM__?'<button class="btn btn-outline" data-print>Print / PDF</button>':'<button class="btn btn-outline" data-rotate>New share link</button>')+'<button class="btn btn-outline" data-withdraw>Withdraw</button>'});
         detail.$("[data-close-detail]").onclick=()=>detail.close();
         detail.$("[data-load]").disabled=q.status==="withdrawn" || new Date(q.expiresAt)<=new Date();
         detail.$("[data-load]").onclick=()=>{if(loadCart(selected,q)){detail.close();m.close();}};
-        detail.$("[data-rotate]").onclick=async()=>{
+        if(window.__MARVELS_SHOWROOM__) detail.$("[data-print]").onclick=()=>printPaper(q);
+        else detail.$("[data-rotate]").onclick=async()=>{
           try {const t=token();await request("rotate",{id:q.id,token:t});
             const url=shareUrl(api().url,t);
             detail.body.insertAdjacentHTML("beforeend",`<label>New link (previous link expired)<input class="input" readonly value="${esc(url)}"></label>`);

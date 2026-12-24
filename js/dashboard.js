@@ -109,7 +109,7 @@ export async function mount(el) {
       </div>
     </div>
 
-    ${getConfig().mode !== "local" || localStorage.getItem("pos.hideLocalTip") ? "" : `<div class="callout" id="localTip"><span class="callout-ic">${icon("monitor", "lg")}</span><div><b>Data is stored on this PC only.</b> It works fully offline. Connect a Google Sheet to back it up and sync between counters — the POS keeps working offline either way.</div><a class="btn btn-sm btn-primary" href="#/settings">Connect Google Sheets</a><button class="icon-btn" id="hideTip" title="Hide">${icon("x", "sm")}</button></div>`}
+    ${window.__MARVELS_SHOWROOM__ || getConfig().mode !== "local" || localStorage.getItem("pos.hideLocalTip") ? "" : `<div class="callout" id="localTip"><span class="callout-ic">${icon("monitor", "lg")}</span><div><b>Data is stored on this PC only.</b> It works fully offline. Connect a Google Sheet to back it up and sync between counters - the POS keeps working offline either way.</div><a class="btn btn-sm btn-primary" href="#/settings">Connect Google Sheets</a><button class="icon-btn" id="hideTip" title="Hide">${icon("x", "sm")}</button></div>`}
     <div class="stat-grid">
       <div class="card stat"><div class="stat-top"><span class="stat-icon green">${icon("dollar", "lg")}</span>Today's revenue</div>
         <div class="stat-value">${money(d.today.revenue)}</div><div class="stat-foot">${delta(d.today.revenue, d.yesterday.revenue)} vs yesterday (${money(d.yesterday.revenue)})</div></div>
@@ -198,3 +198,4 @@ export async function mount(el) {
   );
   $$("[data-sid]", el).forEach((r) => r.addEventListener("click", () => openInvoiceById(Number(r.dataset.sid), { onChange: () => mount(el) })));
 }
+

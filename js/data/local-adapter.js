@@ -3,6 +3,8 @@ import * as engine from "./engine.js";
 import { idb } from "./idb.js";
 import { DEFAULT_SETTINGS } from "./logic.js";
 import { buildDemoDb } from "./sample.js";
+import { buildIndustryShowroom } from "./showroom-data.js";
+import { showroomRestaurant } from "./showroom-restaurant.js";
 
 const KEY = "local.db";
 const LEGACY_KEY = "pos.demo.db.v1"; // earlier versions kept demo data in localStorage
@@ -25,7 +27,7 @@ export async function createLocalAdapter() {
     } catch {
       /* ignore */
     }
-    if (!valid(db)) db = buildDemoDb();
+    if (!valid(db)) db = window.__MARVELS_SHOWROOM__ ? buildIndustryShowroom(window.__MARVELS_SHOWROOM__.industry) : buildDemoDb();
     db.movements ||= [];
     await idb.set(KEY, db);
     localStorage.removeItem(LEGACY_KEY);
@@ -51,7 +53,9 @@ export async function createLocalAdapter() {
   return {
     kind: "local",
     ping: async () => ({ spreadsheetName: "This PC", spreadsheetUrl: "" }),
-    bootstrap: async (opts) => structuredClone(engine.bootstrap(db, opts || {})),
+    bootstrap: async (opts) => structuredClone({...engine.bootstrap(db, opts || {}),
+      ...(window.__MARVELS_SHOWROOM__ ? {version:"3.0.2",features:["adaptive-table-v1","restaurant-kitchen-v1","restaurant-reservations-v1","restaurant-auto-kitchen-v1"]} : {})}),
+    restaurantManage: window.__MARVELS_SHOWROOM__ ? run(showroomRestaurant) : undefined,
     saveProduct: run(engine.saveProduct),
     updateProductTax: run(engine.updateProductTax),
     deleteProduct: run(engine.deleteProduct),
@@ -79,7 +83,7 @@ export async function createLocalAdapter() {
       return { restored: db.sales.length };
     },
     async resetDemo() {
-      db = buildDemoDb();
+      db = window.__MARVELS_SHOWROOM__ ? buildIndustryShowroom(window.__MARVELS_SHOWROOM__.industry) : buildDemoDb();
       await save();
     },
     async startFresh() {
@@ -89,3 +93,4 @@ export async function createLocalAdapter() {
     },
   };
 }
+
