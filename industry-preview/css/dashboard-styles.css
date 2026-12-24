@@ -1,0 +1,26 @@
+/* Dashboard-only treatments. Other POS screens retain the store's existing theme. */
+[data-dashboard-style="contour"] .dashboard-layout .card {
+  border-radius:6px;box-shadow:none;border-color:var(--border-strong);
+}
+[data-dashboard-style="contour"] .dashboard-layout .stat {
+  border-top:3px solid var(--primary);background:var(--surface);
+}
+[data-dashboard-style="contour"] .dashboard-layout .stat-icon,
+[data-dashboard-style="contour"] .dashboard-layout .thumb {border-radius:5px}
+[data-dashboard-style="contour"] .dashboard-layout .stat-value {
+  font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:750;
+}
+[data-dashboard-style="prism"] .dashboard-layout .card {
+  border-radius:22px;border-color:rgba(var(--primary-rgb),.19);
+  box-shadow:0 10px 28px rgba(var(--primary-rgb),.09);
+}
+[data-dashboard-style="prism"] .dashboard-layout .stat {
+  background:linear-gradient(135deg,var(--primary-50),var(--surface) 72%);
+}
+[data-theme="dark"][data-dashboard-style="prism"] .dashboard-layout .stat {
+  background:linear-gradient(135deg,rgba(var(--primary-rgb),.18),var(--surface) 75%);
+}
+[data-dashboard-style="prism"] .dashboard-layout .stat-icon {border-radius:15px}
+[data-dashboard-style="prism"] .dashboard-layout .stat-value {letter-spacing:-.055em;font-weight:800}
+.dashboard-style-choice {display:grid;gap:6px}
+

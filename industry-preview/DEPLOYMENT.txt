@@ -1,0 +1,6 @@
+Marvels POS restaurant kitchen board staging candidate
+Source repository: deebong/POS-platform-v3
+Source branch: feature/restaurant-kitchen-board-staging
+Source commit: 89a2c96305c60504fcfe155fcac5968c071cb8be
+CI run: 51296492901
+Channel: staging; not production

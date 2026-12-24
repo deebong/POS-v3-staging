@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marvels POS demos</title></head><body>
+<p>Open the <a href="./showcase.html">industry demo selector</a>.</p>
+<script>
+const industry=location.hash.slice(1);
+const allowed=['grocery','oil','cosmetics','clothing','drone','computer','wholesale','refurbished','restaurant'];
+location.replace(allowed.includes(industry)?'./showroom/index.html?industry='+industry+'#/dashboard':'./showcase.html');
+</script></body></html>

@@ -1,0 +1,20 @@
+/* Kitchen tickets share a single preview and print layout. */
+.kitchen-print-paper{box-sizing:border-box;background:#fff;color:#111;border:1px solid #d6dce2;border-radius:10px;padding:22px 20px;font:14px/1.45 ui-monospace,Consolas,monospace;max-width:360px;margin:auto}
+.kitchen-print-paper header{text-align:center;border-bottom:2px solid currentColor;padding-bottom:14px}
+.kitchen-print-brand{font:700 14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.kitchen-print-paper h2{font:800 22px/1.2 system-ui,sans-serif;letter-spacing:.06em;margin:8px 0}
+.kitchen-print-table{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.kitchen-print-paper p{margin:3px 0;font-size:12px}
+.kitchen-print-label,.kitchen-print-paper li{display:grid;grid-template-columns:3.5em 1fr;gap:8px;text-align:left}
+.kitchen-print-label{font-size:11px;letter-spacing:.08em;font-weight:700;padding:10px 0 6px;border-bottom:1px solid currentColor}
+.kitchen-print-paper ul{padding:0;margin:0;list-style:none}
+.kitchen-print-paper li{padding:9px 0;border-bottom:1px dashed #999;overflow-wrap:anywhere;break-inside:avoid}
+.kitchen-print-paper li b{font-size:17px}
+.kitchen-print-paper footer{text-align:center;font-size:11px;margin-top:14px}
+.kitchen-ticket>button{margin:4px 6px 0 0}
+@media print{
+ body:has(> #restaurantPrint)>:not(#restaurantPrint){display:none!important}
+ body:has(> #restaurantPrint){margin:0!important;padding:0!important;background:white!important}
+ body:has(> #restaurantPrint)>#restaurantPrint{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+ #restaurantPrint .kitchen-print-paper{display:block!important;width:76mm;max-width:100%;border:0;border-radius:0;padding:3mm;margin:0;color:#000;background:#fff;box-shadow:none;font-size:12pt}
+}
