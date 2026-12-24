@@ -12,7 +12,7 @@ const img = {
   skincare: 'https://thedeconstruct.in/cdn/shop/files/trio-vit_cgs.webp?v=1772001010',
   shirt: 'https://image.hm.com/assets/hm/f2/98/f29884c8477173ec86d32f81aac3c8a5ee14e0b5_xxl-1.jpg?imwidth=800',
   casualShirt: 'https://image.hm.com/assets/hm/7c/10/7c100d6debc491798addc9a3a50957bdc2fcfb72d2.jpg?imwidth=800',
-  drone: 'https://robu-prod-media.s3.ap-south-1.amazonaws.com/theme/16/TG0q2SUOmezoTqEOemlNpmYeHbxKh7etUOXJMjnb.webp',
+  drone: 'https://cdn11.bigcommerce.com/s-yo2n39m6g3/images/stencil/1280x1280/products/1896/3856/65575__49509.1583851563.jpg?c=2',
   gpu: 'https://mdcomputers.in/image/catalog/2026/feb/19-02-26/rtx-5060-shadow-2x-oc.webp',
   oil: 'https://urbanmills.in/cdn/shop/files/Image_Front.jpg?v=1739862322&width=600',
   peripherals: 'https://bestor.in/cdn/shop/files/Artboard1_9.png?v=1720258035',
