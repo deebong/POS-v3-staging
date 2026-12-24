@@ -1,5 +1,8 @@
 import { buildDemoDb } from './sample.js';
 import { cosmeticsCatalog } from './cosmetics-catalog.js';
+import { clothingCatalog } from './clothing-catalog.js';
+import { computerCatalog } from './computer-catalog.js';
+import { wholesaleCatalog } from './wholesale-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -107,7 +110,8 @@ const variants = {
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
-  if (industry==='cosmetics' && cosmeticsCatalog.length>=100) { catalog.rows=cosmeticsCatalog; continue; }
+  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog}[industry];
+  if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
     row,
