@@ -44,6 +44,6 @@ for i, (category, name, price, src) in enumerate(rows):
     ext = ".webp" if "webp" in content_type else ".png" if "png" in content_type else ".jpg"
     filename = f"{i+1:03d}{ext}"
     (ASSETS / filename).write_bytes(body)
-    built.append([category, name, price, "./assets/cosmetics/" + filename])
+    built.append([category, name, price, "../assets/cosmetics/" + filename])
 OUT.write_text("export const cosmeticsCatalog = " + json.dumps(built, ensure_ascii=False, separators=(",",":")) + ";\n", encoding="utf-8")
 print(f"Saved {len(built)} matched cosmetics photos and catalog entries")
