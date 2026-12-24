@@ -18,6 +18,23 @@ const img = {
   clothingAlt: 'https://image.hm.com/assets/hm/f6/74/f674008ee150a6d8c439752a7e77907ae2e6d797.jpg?imwidth=800',
   wholesaleAlt: 'https://bestor.in/cdn/shop/files/Artboard4_10.png?v=1720010497&width=1000',
   restaurantMenu: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_400/udjlu2jjcsspexmjxceg',
+  groceryDisplay: 'https://www.indoworldexporthouse.com/assets/editpackages-CMkYmLGZ.webp',
+  oilTrio: 'https://harappafarms.com/cdn/shop/files/harappa_oil_product_photos_1.png?v=1666249866&width=1500',
+  oilLocal: 'https://cdn.shopify.com/s/files/1/0800/8223/9717/files/About-us-home-image.png?v=1778585217',
+  beautyRange: 'https://earthrhythm.com/cdn/shop/files/2nd-image_1.png?v=1688355450',
+  beautyKit: 'https://instamart-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto/NI_CATALOG/IMAGES/CIW/2025/8/8/5cd75470-31e6-44fe-92e3-ab561271b0f6_714471_2.png',
+  denimLook: 'https://levi.in/cdn/shop/files/248690155_01_Styleshot.jpg?v=1752583408&width=1034',
+  checkShirt: 'https://www.jackjones.in/cdn/shop/files/248495501_g0.jpg?v=1745450722&width=1200',
+  droneKit: 'https://www.gforce-hobby.jp/images/products/G0250-4.jpg',
+  droneBundle: 'https://www.uavmarketplace.in/FPV-category-new-image.png',
+  computerSet: 'https://njcomputerstt.com/cdn/shop/collections/360x360-pc-parts.png?v=1776197376',
+  computerComponents: 'https://www.elettromania.com/assets/uploads/gallery_20260503_082310_502955bf.jpeg',
+  serverLineup: 'https://www.serverbasket.com/wp-content/uploads/2016/12/UsedRefurbished-Servers-in-Hyderabad.png',
+  workstation: 'https://serverdukan.com/cdn/shop/files/hp-z640.jpg?v=1768238090&width=1066',
+  serverTower: 'https://cdn.awsli.com.br/800x800/2442/2442935/produto/172807390/e418840f4c.jpg',
+  restaurantMeal: 'https://b.zmtcdn.com/data/pictures/chains/7/21893917/1746441043725a19ae-1ca5-4e8e-bafe-902f353e5f8d.jpg?crop=750%3A500%3B%2A%2C%2A&fit=around%7C750%3A500',
+  restaurantDosa: 'https://b.zmtcdn.com/data/pictures/chains/2/3000002/e26d3e0722a73c439d8201935a40f65d.jpg',
+  restaurantBiriyani: 'https://dineout-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_600%2Ch_468/DINEOUT_ALL_RESTAURANTS/IMAGES/RESTAURANT_IMAGE_SERVICE/2024/11/26/905002e9-3c1e-487e-9ee4-dafeb1008006_image1507ec3f49dd054c368fc285ead800a4c8.JPG'
   gpu: 'https://mdcomputers.in/image/catalog/2026/feb/19-02-26/rtx-5060-shadow-2x-oc.webp',
   oil: 'https://urbanmills.in/cdn/shop/files/Image_Front.jpg?v=1739862322&width=600',
   peripherals: 'https://bestor.in/cdn/shop/files/Artboard1_9.png?v=1720258035',
@@ -74,15 +91,15 @@ const brands = {
   wholesale:'PlugPoint Supply', refurbished:'Reboot Server Co.', restaurant:'Pepper & Plate'
 };
 const imagePools = {
-  grocery:[img.tomato,img.groceryMix],
-  oil:[img.oil,img.oilCoconut],
-  cosmetics:[img.cosmetic,img.skincare],
-  clothing:[img.shirt,img.casualShirt,img.clothingAlt],
-  drone:[img.drone],
-  computer:[img.gpu],
-  wholesale:[img.peripherals,img.wholesaleAlt],
-  refurbished:[img.server],
-  restaurant:[img.idli,img.dosa,img.restaurantMenu]
+  grocery:[img.tomato,img.groceryMix,img.groceryDisplay],
+  oil:[img.oil,img.oilCoconut,img.oilTrio,img.oilLocal],
+  cosmetics:[img.cosmetic,img.skincare,img.beautyRange,img.beautyKit],
+  clothing:[img.shirt,img.casualShirt,img.clothingAlt,img.denimLook,img.checkShirt],
+  drone:[img.drone,img.droneKit,img.droneBundle],
+  computer:[img.gpu,img.computerSet,img.computerComponents],
+  wholesale:[img.peripherals,img.wholesaleAlt,img.computerSet],
+  refurbished:[img.server,img.serverLineup,img.workstation,img.serverTower],
+  restaurant:[img.idli,img.dosa,img.restaurantMenu,img.restaurantMeal,img.restaurantDosa,img.restaurantBiriyani]
 };
 const variants = {
   grocery:['250 g pack','500 g pack','1 kg pack','2 kg pack','family pack'],
