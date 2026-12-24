@@ -34,7 +34,7 @@ const img = {
   serverTower: 'https://cdn.awsli.com.br/800x800/2442/2442935/produto/172807390/e418840f4c.jpg',
   restaurantMeal: 'https://b.zmtcdn.com/data/pictures/chains/7/21893917/1746441043725a19ae-1ca5-4e8e-bafe-902f353e5f8d.jpg?crop=750%3A500%3B%2A%2C%2A&fit=around%7C750%3A500',
   restaurantDosa: 'https://b.zmtcdn.com/data/pictures/chains/2/3000002/e26d3e0722a73c439d8201935a40f65d.jpg',
-  restaurantBiriyani: 'https://dineout-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_600%2Ch_468/DINEOUT_ALL_RESTAURANTS/IMAGES/RESTAURANT_IMAGE_SERVICE/2024/11/26/905002e9-3c1e-487e-9ee4-dafeb1008006_image1507ec3f49dd054c368fc285ead800a4c8.JPG'
+  restaurantBiriyani: 'https://dineout-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_600%2Ch_468/DINEOUT_ALL_RESTAURANTS/IMAGES/RESTAURANT_IMAGE_SERVICE/2024/11/26/905002e9-3c1e-487e-9ee4-dafeb1008006_image1507ec3f49dd054c368fc285ead800a4c8.JPG',
   gpu: 'https://mdcomputers.in/image/catalog/2026/feb/19-02-26/rtx-5060-shadow-2x-oc.webp',
   oil: 'https://urbanmills.in/cdn/shop/files/Image_Front.jpg?v=1739862322&width=600',
   peripherals: 'https://bestor.in/cdn/shop/files/Artboard1_9.png?v=1720258035',
