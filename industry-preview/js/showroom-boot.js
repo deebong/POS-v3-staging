@@ -1,7 +1,9 @@
 // Runs before the POS shell. Fail closed if isolated browser storage is unavailable.
 (function () {
   'use strict';
-  const allowed=['grocery','oil','cosmetics','clothing','drone','computer','wholesale','refurbished','restaurant'];
+  const labels={grocery:'Grocery',oil:'Oil mill',cosmetics:'Cosmetics',clothing:'Clothing',drone:'Drone shop',computer:'PC hardware',wholesale:'PC wholesale',refurbished:'Refurbished IT',restaurant:'Restaurant'};
+  const sourceUrls={grocery:'https://blinkit.com/prn/desi-tomato-by-deep-rooted-tamatar/prid/559186',oil:'https://urbanmills.in/products/groundnut-oil',cosmetics:'https://www.nykaa.com/nykaa-so-creme-creamy-matte-lipstick-day-dreaming/p/683155',clothing:'https://www2.hm.com/en_in/productpage.0544054003.html',drone:'https://robu.in/product-category/drone-parts/',computer:'https://mdcomputers.in',wholesale:'https://bestor.in/products/6-in-1-pc-accessories-combo',refurbished:'https://www.serverbasket.com/',restaurant:'https://www.district.in/dining/coimbatore/restaurants'};
+  const allowed=Object.keys(labels);
   const industry=new URLSearchParams(location.search).get('industry') || 'grocery';
   if (!allowed.includes(industry)) return;
   try {
@@ -27,24 +29,26 @@
     Object.defineProperty(window,'sessionStorage',{value:scoped(nativeSession),configurable:false});
     Object.defineProperty(window,'__MARVELS_SHOWROOM__',{value:Object.freeze({id,industry}),configurable:false});
     document.addEventListener('DOMContentLoaded',()=>{
-      const bar=document.createElement('aside');
-      bar.style.cssText='position:fixed;bottom:12px;right:12px;z-index:9999;background:#103e35;color:white;padding:9px 12px;border-radius:10px;box-shadow:0 3px 14px #0003;display:flex;gap:10px;align-items:center;font:13px system-ui';
-      const label=document.createElement('span');label.textContent='Demo · '+industry;
-      const all=document.createElement('a');all.href='../showcase.html';all.textContent='All demos';all.style.color='white';
-      const workbook=document.createElement('button');workbook.type='button';workbook.textContent='Demo sheets';
-      workbook.style.cssText='border:1px solid #86b2a3;border-radius:6px;background:transparent;color:white;padding:5px 8px;cursor:pointer';
-      workbook.onclick=async()=>{try{const {backend}=await import('../js/data/backend.js');const {local}=await backend.exportData();const {downloadDemoSheets}=await import('../js/showroom-sheets.js');downloadDemoSheets(local,industry);}catch(e){label.textContent='Workbook export failed.';}};
-      const reset=document.createElement('button');reset.type='button';reset.textContent='Reset demo';
-      reset.style.cssText='border:1px solid #86b2a3;border-radius:6px;background:transparent;color:white;padding:5px 8px;cursor:pointer';
+      const host=document.querySelector('.topbar');
+      if(!host)return;
+      const toolbar=document.createElement('div');toolbar.className='showroom-toolbar';toolbar.setAttribute('aria-label','Industry demo controls');
+      const label=document.createElement('span');label.className='showroom-label';label.textContent='Demo · '+labels[industry];
+      const all=document.createElement('a');all.className='btn btn-outline all-demos';all.href='../showcase.html';all.textContent='All demos';
+      const source=document.createElement('a');source.className='showroom-source';source.href=sourceUrls[industry];source.target='_blank';source.rel='noopener noreferrer';source.textContent='Reference site';source.title='Open the public industry product reference';
+      const workbook=document.createElement('button');workbook.type='button';workbook.className='btn btn-outline demo-workbook';workbook.textContent='Demo sheets';workbook.setAttribute('aria-label','Download demo sheets');
+      workbook.onclick=async()=>{try{const {backend}=await import('../js/data/backend.js');const {local}=await backend.exportData();const {downloadDemoSheets}=await import('../js/showroom-sheets.js');downloadDemoSheets(local,industry);}catch(e){label.textContent='Demo export failed';}};
+      const reset=document.createElement('button');reset.type='button';reset.className='btn btn-outline demo-reset';reset.textContent='Reset demo';
       reset.onclick=()=>{
-        if(bar.querySelector('[data-confirm]'))return;
-        const confirm=document.createElement('button');confirm.dataset.confirm='1';confirm.textContent='Confirm reset';
-        const cancel=document.createElement('button');cancel.textContent='Cancel';
+        if(toolbar.querySelector('[data-confirm]'))return;
+        const confirm=document.createElement('button');confirm.type='button';confirm.dataset.confirm='1';confirm.className='btn btn-soft';confirm.textContent='Confirm reset';
+        const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent='Cancel';
         cancel.onclick=()=>{confirm.remove();cancel.remove();};
-        confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();location.replace(location.pathname+'?industry='+industry+'#/dashboard');location.reload();}catch(e){label.textContent='Reset failed. Try again.';confirm.disabled=false;}};
-        bar.append(confirm,cancel);
+        confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();nativeSession.removeItem(key);location.assign(location.pathname+'?industry='+encodeURIComponent(industry)+'#/dashboard');}catch(e){label.textContent='Reset failed';confirm.disabled=false;}};
+        toolbar.append(confirm,cancel);
       };
-      bar.append(label,all,workbook,reset);document.body.append(bar);
+      toolbar.append(label,source,all,workbook,reset);
+      const sync=host.querySelector('#syncPill');
+      if(sync)host.insertBefore(toolbar,sync);else host.append(toolbar);
     });
   } catch (_) { /* The module loader below displays the storage error. */ }
 })();
