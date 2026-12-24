@@ -12,7 +12,7 @@ const descriptions={
 const grid=document.getElementById('demoGrid');
 try {
   const [{showcaseMeta},{demos}]=await Promise.all([
-    import('./showcase-meta.js?v=20261224b'),import('./demo-presets.js?v=20261224b')
+    import('./showcase-meta.js?v=20261224d'),import('./demo-presets.js?v=20261224d')
   ]);
   demos.restaurant={name:'Restaurant',items:Array(20)};
   for(const [id,demo] of Object.entries(demos)){
