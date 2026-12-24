@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
-import {buildIndustryShowroom,showroomIndustries} from "../js/data/showroom-data.js";
+import {buildIndustryShowroom,showroomIndustries,showroomMeta} from "../js/data/showroom-data.js";
+import {showcaseMeta} from "../js/showcase-meta.js";
 import {showroomRestaurant} from "../js/data/showroom-restaurant.js";
 import {demoWorkbook} from "../js/showroom-sheets.js";
 import {calcTotals} from "../js/data/logic.js";
 for(const industry of showroomIndustries) {
+  assert(showcaseMeta[industry],`${industry} should appear in the public selector`);
   const db=buildIndustryShowroom(industry);
-  assert.equal(db.products.length,12);
+  assert(db.products.length>=18,`${industry} demo should have a useful catalog`);
+  assert.equal(db.settings.productImageMode,"photo");
+  assert.equal(db.settings.themeColor,showroomMeta[industry].accent);
+  assert.equal(showcaseMeta[industry].productCount,db.products.length);
+  assert(db.products.some(p=>p.imageUrl),`${industry} demo should include a representative product image`);
+  assert(showroomMeta[industry].sourceUrl.startsWith("https://"));
   assert(db.sales.length>200 && db.saleItems.length>200 && db.customers.length===4);
   const ids=new Set(db.products.map(p=>p.id));
   assert(db.saleItems.every(l=>ids.has(l.productId)));

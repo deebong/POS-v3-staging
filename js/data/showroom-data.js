@@ -2,30 +2,84 @@ import { buildDemoDb } from './sample.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
-// Fictional catalogues. Prices and tax rates are illustrative only.
-const catalogues = {
-  grocery: {name:'Grocery store', rows:[['Produce','Bananas',48],['Produce','Tomatoes',40],['Produce','Onions',38],['Dairy','Milk 1 L',62],['Dairy','Curd 400 g',45],['Staples','Basmati rice 1 kg',112],['Staples','Toor dal 1 kg',148],['Snacks','Peanut mix',60],['Snacks','Potato chips',20],['Beverages','Filter coffee 200 g',265],['Household','Dishwash 500 ml',99],['Bakery','Brown bread',50]]},
-  oil: {name:'Oil mill', rows:[['Cold pressed','Groundnut oil 1 L',245],['Cold pressed','Sesame oil 1 L',390],['Cold pressed','Coconut oil 1 L',330],['Bulk oil','Groundnut oil 5 L',1160],['Bulk oil','Sesame oil 5 L',1850],['Seeds','Groundnut kernels 5 kg',650],['Seeds','Sesame seeds 1 kg',210],['By-products','Groundnut cake 5 kg',320],['By-products','Coconut cake 5 kg',260],['Packaged','Coconut oil 500 ml',175],['Packaged','Sesame oil 500 ml',205],['Bulk oil','Coconut oil 5 L',1570]]},
-  cosmetics: {name:'Cosmetics store', rows:[['Skin care','Gentle cleanser',349],['Skin care','Sunscreen SPF 50',599],['Skin care','Moisturiser',449],['Makeup','Matte lipstick',425],['Makeup','Compact powder',390],['Makeup','Eyeliner',220],['Hair care','Hair serum',299],['Hair care','Shampoo',260],['Hair care','Conditioner',280],['Fragrance','Body mist',499],['Fragrance','Travel perfume',699],['Tools','Makeup brush set',550]]},
-  clothing: {name:'Clothing retail', rows:[['T-shirts','Cotton tee M Black',399],['T-shirts','Cotton tee L Navy',399],['T-shirts','Cotton tee S White',399],['Denim','Denim jeans 32',1299],['Denim','Denim jeans 34',1299],['Shirts','Linen shirt M',899],['Shirts','Oxford shirt L',999],['Knitwear','Hoodie M',1199],['Knitwear','Sweater L',1099],['Accessories','Canvas belt',349],['Accessories','Cotton cap',299],['Accessories','Socks pair',149]]},
-  drone: {name:'Drone accessories', rows:[['Parts','Propeller set',790],['Parts','Landing gear',950],['Power','Flight battery',6490],['Power','Battery charger',2490],['Accessories','Carrying case',2190],['Accessories','Landing pad',990],['Cables','USB-C cable',290],['Parts','Motor set',2890],['Accessories','Controller strap',490],['Power','Battery bag',690],['Tools','Repair kit',1190],['Accessories','Lens cover',390]]},
-  computer: {name:'PC and laptop hardware', rows:[['CPU','Ryzen 5 7600',14990],['CPU','Ryzen 7 7700',26990],['Motherboards','B650 motherboard',15990],['Memory','DDR5 16 GB',4990],['Memory','DDR5 32 GB',8990],['Storage','1 TB NVMe SSD',6490],['Storage','2 TB NVMe SSD',10990],['Power','650 W power supply',5990],['Laptops','Business laptop',57990],['Displays','24 inch monitor',9490],['Peripherals','USB keyboard',650],['Peripherals','Wireless mouse',490]]},
-  wholesale: {name:'Computer accessories wholesale', rows:[['Keyboards','USB keyboard',650],['Keyboards','Mechanical keyboard',2490],['Mice','Wireless mouse',490],['Mice','Optical mouse',290],['Cables','HDMI cable 2 m',280],['Cables','USB-C cable',190],['Accessories','USB-C hub',1490],['Accessories','Laptop stand',1190],['Power','65 W adapter',1890],['Power','Extension board',690],['Storage','64 GB flash drive',590],['Displays','HDMI adapter',490]]},
-  refurbished: {name:'Refurbished workstations', rows:[['Workstations','Z-series workstation',28900],['Workstations','ThinkStation tower',34500],['Workstations','Precision tower',31900],['Displays','24 inch monitor',5400],['Displays','27 inch monitor',8900],['Memory','ECC RAM 32 GB',6900],['Memory','ECC RAM 16 GB',3400],['Storage','1 TB SSD',4200],['Storage','2 TB HDD',3500],['Servers','Rack server',48900],['Peripherals','USB keyboard',650],['Power','Workstation PSU',5800]]},
-  restaurant: {name:'Restaurant', rows:[['Breakfast','Idli plate',45],['Breakfast','Masala dosa',90],['Breakfast','Ven pongal',75],['Meals','South Indian meals',140],['Meals','Curd rice',85],['Snacks','Vegetable cutlet',55],['Snacks','Samosa',25],['Desserts','Payasam',70],['Desserts','Fruit bowl',65],['Drinks','Filter coffee',35],['Drinks','Tea',20],['Drinks','Lime juice',45]]}
+// Reference imagery is loaded from the named public product pages. Demo stock,
+// history and selling prices remain fictional and are never a live store feed.
+const img = {
+  tomato: 'https://cdn.grofers.com/da/cms-assets/cms/product/90177780-dee7-435e-ba10-9f7ca73d2155.jpg',
+  idli: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_300%2Ch_300%2Cc_fit/FOOD_CATALOG/IMAGES/CMS/2026/2/27/455af2c9-90fd-4abb-ab00-4a7db96c1c04_90758f56-f145-4f3d-8644-d6558a2c385b.jpg',
+  dosa: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_400/udjlu2jjcsspexmjxceg',
+  cosmetic: 'https://images-static.nykaa.com/media/catalog/product/7/b/7b8686c8904245710965_1.jpg',
+  skincare: 'https://thedeconstruct.in/cdn/shop/files/trio-vit_cgs.webp?v=1772001010',
+  shirt: 'https://image.hm.com/assets/hm/f2/98/f29884c8477173ec86d32f81aac3c8a5ee14e0b5_xxl-1.jpg?imwidth=800',
+  casualShirt: 'https://image.hm.com/assets/hm/7c/10/7c100d6debc491798addc9a3a50957bdc2fcfb72d2.jpg?imwidth=800',
+  drone: 'https://robu-prod-media.s3.ap-south-1.amazonaws.com/theme/16/TG0q2SUOmezoTqEOemlNpmYeHbxKh7etUOXJMjnb.webp',
+  gpu: 'https://mdcomputers.in/image/catalog/2026/feb/19-02-26/rtx-5060-shadow-2x-oc.webp',
+  oil: 'https://urbanmills.in/cdn/shop/files/Image_Front.jpg?v=1739862322&width=600',
+  peripherals: 'https://bestor.in/cdn/shop/files/Artboard1_9.png?v=1720258035',
+  server: 'https://www.serverbasket.net/eg/wp-content/uploads/2023/08/Dell-PowerEdge-R810-Server.jpg'
 };
+const source = {
+  grocery: { name:'Blinkit', url:'https://blinkit.com/prn/desi-tomato-by-deep-rooted-tamatar/prid/559186' },
+  oil: { name:'Urban Mills', url:'https://urbanmills.in/products/groundnut-oil' },
+  cosmetics: { name:'Nykaa', url:'https://www.nykaa.com/nykaa-so-creme-creamy-matte-lipstick-day-dreaming/p/683155' },
+  clothing: { name:'H&M India', url:'https://www2.hm.com/en_in/productpage.0544054003.html' },
+  drone: { name:'Robu.in', url:'https://robu.in/product-category/drone-parts/' },
+  computer: { name:'MDComputers', url:'https://mdcomputers.in' },
+  wholesale: { name:'Bestor', url:'https://bestor.in/products/6-in-1-pc-accessories-combo' },
+  refurbished: { name:'ServerBasket', url:'https://www.serverbasket.com/' },
+  restaurant: { name:'District dining · Coimbatore', url:'https://www.district.in/dining/coimbatore/restaurants' }
+};
+const palettes = {
+  grocery:'#16835d', oil:'#a66b16', cosmetics:'#ad477a', clothing:'#8059a5', drone:'#2764c5',
+  computer:'#3659b8', wholesale:'#147b89', refurbished:'#42566d', restaurant:'#c35c3d'
+};
+
+// Row shape is [category, name, illustrativePrice, optionalProductImage].
+const catalogues = {
+  grocery: {name:'Grocery store', rows:[
+    ['Produce','Desi tomatoes · 500 g',40,img.tomato],['Produce','Bananas · 6 pcs',48],['Produce','Onions · 1 kg',38],['Produce','Potatoes · 1 kg',42],['Produce','Green chilli · 100 g',18],['Produce','Coriander bunch',15],['Produce','Carrots · 500 g',36],['Produce','Lemon · 4 pcs',24],
+    ['Dairy','Milk · 1 L',62],['Dairy','Curd · 400 g',45],['Dairy','Butter · 100 g',58],['Dairy','Paneer · 200 g',92],['Dairy','Eggs · 6 pcs',48],
+    ['Staples','Basmati rice · 1 kg',112],['Staples','Toor dal · 1 kg',148],['Staples','Idli rice · 1 kg',72],['Staples','Wheat flour · 1 kg',54],['Staples','Sunflower oil · 1 L',148],
+    ['Snacks','Peanut mix · 200 g',60],['Snacks','Potato chips · 50 g',20],['Snacks','Murukku · 150 g',55],['Beverages','Filter coffee · 200 g',265],['Beverages','Tea · 250 g',135],['Household','Dishwash · 500 ml',99],['Bakery','Brown bread',50]]},
+  oil: {name:'Oil mill', rows:[
+    ['Cold pressed','Groundnut oil · 1 L',245,img.oil],['Cold pressed','Sesame oil · 1 L',390],['Cold pressed','Coconut oil · 1 L',330],['Cold pressed','Castor oil · 500 ml',245],['Cold pressed','Mustard oil · 1 L',280],
+    ['Bulk oil','Groundnut oil · 5 L',1160],['Bulk oil','Sesame oil · 5 L',1850],['Bulk oil','Coconut oil · 5 L',1570],['Bulk oil','Groundnut oil · 15 L tin',3320],
+    ['Seeds','Groundnut kernels · 5 kg',650],['Seeds','Sesame seeds · 1 kg',210],['Seeds','Copra · 5 kg',1120],['Seeds','Groundnut kernels · 25 kg',3125],
+    ['By-products','Groundnut cake · 5 kg',320],['By-products','Coconut cake · 5 kg',260],['By-products','Sesame cake · 5 kg',375],['Packaged','Coconut oil · 500 ml',175],['Packaged','Sesame oil · 500 ml',205],['Packaged','Groundnut oil · 500 ml',135],['Packaged','Oil sample bottle · 200 ml',75]]},
+  cosmetics: {name:'Cosmetics store', rows:[
+    ['Makeup','Nykaa So Creme matte lipstick · Day Dreaming',425,img.cosmetic],['Skin care','Deconstruct brightening shield trio',799,img.skincare],['Skin care','Gentle cleanser · 100 ml',349],['Skin care','Sunscreen SPF 50 · 50 g',599],['Skin care','Moisturiser · 100 ml',449],['Skin care','Vitamin C serum · 30 ml',599],['Skin care','Micellar water · 100 ml',249],
+    ['Makeup','Compact powder',390],['Makeup','Eyeliner',220],['Makeup','Mascara',399],['Makeup','Lip balm · SPF 30',199],['Makeup','Liquid concealer',499],['Hair care','Hair serum · 50 ml',299],['Hair care','Shampoo · 200 ml',260],['Hair care','Conditioner · 180 ml',280],['Hair care','Hair mask · 200 g',449],['Fragrance','Body mist · 150 ml',499],['Fragrance','Travel perfume · 20 ml',699],['Tools','Makeup brush set',550],['Tools','Beauty blender',199]]},
+  clothing: {name:'Clothing retail', rows:[
+    ['Shirts','Oxford shirt · Regular fit · Pink',1199,img.shirt],['Shirts','Relaxed cotton shirt · Light blue',1999,img.casualShirt],['Shirts','Oxford shirt · Regular fit · Blue',1799],['Shirts','Linen shirt · Medium',899],['T-shirts','Cotton tee · M / Black',399],['T-shirts','Cotton tee · L / Navy',399],['T-shirts','Cotton tee · S / White',399],['T-shirts','Graphic tee · XL / Green',499],['Denim','Denim jeans · 32',1299],['Denim','Denim jeans · 34',1299],['Denim','Straight jeans · 30',1399],['Knitwear','Hoodie · M',1199],['Knitwear','Sweater · L',1099],['Trousers','Chinos · 32 / Stone',999],['Trousers','Joggers · L / Grey',899],['Accessories','Canvas belt',349],['Accessories','Cotton cap',299],['Accessories','Socks · 3 pair',249],['Accessories','Everyday tote',399],['Outerwear','Lightweight jacket · L',1799]]},
+  drone: {name:'Drone accessories', rows:[
+    ['Frames','Simplifly carbon-fibre drone frame',3059,img.drone],['Frames','S500 quadcopter frame kit',1999],['Frames','S550 hexacopter frame',4229],['Parts','S500 replacement arm · 233 mm',249],['Parts','Landing gear set',950],['Parts','Propeller set · 10 inch',790],['Parts','Brushless motor · 2212',1450],['Parts','ESC · 30 A',1190],['Parts','Camera mount',490],['Power','Flight battery · 5200 mAh',6490],['Power','Battery charger · balance port',2490],['Power','LiPo battery bag',690],['Power','Power distribution board',850],['Accessories','Carrying case',2190],['Accessories','Landing pad · 55 cm',990],['Accessories','Controller strap',490],['Accessories','Lens cover',390],['Cables','USB-C cable',290],['Tools','Propeller wrench',320],['Tools','Field repair kit',1190]]},
+  computer: {name:'PC and laptop hardware', rows:[
+    ['Graphics','MSI RTX 5060 Shadow 2X OC · 8 GB',37170,img.gpu],['CPU','Ryzen 5 7600',14990],['CPU','Ryzen 7 7700',26990],['Motherboards','B650 motherboard · WiFi',15990],['Motherboards','B760 motherboard · DDR5',12990],['Memory','DDR5 16 GB',4990],['Memory','DDR5 32 GB kit',8990],['Storage','1 TB NVMe SSD',6490],['Storage','2 TB NVMe SSD',10990],['Power','650 W power supply',5990],['Power','750 W gold PSU',8990],['Laptops','Business laptop · 16 GB / 512 GB',57990],['Laptops','Gaming laptop · RTX graphics',89990],['Displays','24 inch monitor · 100 Hz',9490],['Displays','27 inch QHD monitor',18990],['Peripherals','USB keyboard',650],['Peripherals','Wireless mouse',490],['Cases','Mid-tower cabinet',3990],['Cooling','240 mm liquid cooler',5990],['Networking','Wi-Fi 6 adapter',1490]]},
+  wholesale: {name:'Computer accessories wholesale', rows:[
+    ['Bundles','Six-piece PC accessories combo',899,img.peripherals],['Keyboards','USB keyboard · wired',650],['Keyboards','Mechanical keyboard · TKL',2490],['Mice','Wireless mouse · 2.4 GHz',490],['Mice','Optical mouse · USB',290],['Cables','HDMI cable · 2 m',280],['Cables','USB-C cable · 1 m',190],['Cables','DisplayPort cable · 2 m',420],['Accessories','USB-C hub · 5-in-1',1490],['Accessories','Laptop stand · aluminium',1190],['Accessories','Mouse pad · large',450],['Power','65 W laptop adapter',1890],['Power','Extension board · 4 socket',690],['Storage','64 GB flash drive',590],['Storage','128 GB flash drive',890],['Displays','HDMI adapter',490],['Displays','USB-C to HDMI adapter',790],['Audio','USB headset · mic',990],['Webcams','1080p webcam',1590],['Bulk packs','USB keyboard carton · 10 pcs',5900]]},
+  refurbished: {name:'Refurbished workstations', rows:[
+    ['Servers','Dell PowerEdge R810 refurbished rack server',88999,img.server],['Workstations','HP Z-series workstation',28900],['Workstations','ThinkStation tower',34500],['Workstations','Dell Precision tower',31900],['Workstations','HP Z620 workstation',26899],['Displays','24 inch monitor · refurbished',5400],['Displays','27 inch monitor · refurbished',8900],['Memory','ECC RAM · 32 GB',6900],['Memory','ECC RAM · 16 GB',3400],['Storage','1 TB SSD',4200],['Storage','2 TB HDD',3500],['Servers','Dell PowerEdge R620',53899],['Servers','Dell PowerEdge R630',114999],['Servers','HP ProLiant DL380 Gen10',570699],['Servers','HPE ProLiant DL360 Gen9',56999],['Servers','Dell PowerEdge R730',115999],['Peripherals','USB keyboard',650],['Power','Workstation PSU',5800],['Networking','Dual-port server NIC',2400],['Accessories','Server rail kit',3900]]},
+  restaurant: {name:'Restaurant', rows:[
+    ['Breakfast','Idli plate · 2 pcs',45,img.idli],['Breakfast','Masala dosa',90,img.dosa],['Breakfast','Ven pongal',75],['Breakfast','Onion uthappam',85],['Meals','South Indian meals',140],['Meals','Curd rice',85],['Meals','Veg biryani',125],['Meals','Lemon rice',90],['Snacks','Vegetable cutlet',55],['Snacks','Samosa',25],['Snacks','Paneer 65',130],['Snacks','Masala vada · 2 pcs',35],['Desserts','Payasam',70],['Desserts','Fruit bowl',65],['Desserts','Gulab jamun · 2 pcs',55],['Drinks','Filter coffee',35],['Drinks','Tea',20],['Drinks','Lime juice',45],['Drinks','Buttermilk',30],['Combos','Idli + coffee combo',70]]}
+};
+
 export const showroomIndustries = Object.keys(catalogues);
+export const showroomMeta = Object.fromEntries(Object.entries(catalogues).map(([id,c]) => [id, {
+  name:c.name, accent:palettes[id], image:c.rows.find(r=>r[3])?.[3] || '',
+  sourceName:source[id].name, sourceUrl:source[id].url, productCount:c.rows.length
+}]));
+
 export function buildIndustryShowroom(industry) {
   const c = catalogues[industry];
   if (!c) throw new Error('Unknown demo industry.');
-  const products=c.rows.map(([category,name,price],i)=>{
+  const products=c.rows.map(([category,name,price,imageUrl],i)=>{
     const serialized=['computer','refurbished'].includes(industry) && [0,1].includes(i);
     const sku='DEMO-'+industry.toUpperCase()+'-'+String(i+1).padStart(3,'0');
     return {sku, name, category, deviceSerial:serialized?sku:'',warrantyMonths:serialized?12:0,
     unit:'pc', price, cost:Math.round(price*.72), taxRate:0, stock: serialized?1:i===10 ? 4 : 25+i*3,
-    reorderLevel:8, isActive:true
+    reorderLevel:8, isActive:true, emoji:industry==='restaurant'?'🍽️':industry==='grocery'?'🛒':'📦', imageUrl:imageUrl||''
   };});
-  const db=buildDemoDb({products, settings:{storeName:'Marvels '+c.name+' Demo',brandTagline:c.name,
+  const db=buildDemoDb({products, settings:{storeName:'Marvels '+c.name+' Demo',brandTagline:c.name,productImageMode:'photo',themeColor:palettes[industry],
     pluginTableService:JSON.stringify({enabled:industry==='restaurant',tables:industry==='restaurant'?['Table 1','Table 2','Table 3','Table 4']:[],menuCategories:industry==='restaurant'?['Breakfast','Meals','Snacks','Desserts','Drinks']:[]}),
     industryClothingEnabled:industry==='clothing'?'true':'false',
     industryComputerEnabled:['computer','wholesale','refurbished'].includes(industry)?'true':'false'}});
