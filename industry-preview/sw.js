@@ -1,7 +1,7 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "marvels-industry-showroom-v5";
+const VERSION = "marvels-industry-showroom-v6";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
@@ -16,10 +16,10 @@ const ASSETS = [
   "js/pin-input.js",
   "js/data/industry-controls.js", "js/industry-controls-ui.js", "js/data/industry-reports.js", "js/industry-report-ui.js", "js/device-warranty-ui.js", "js/data/device-warranty.js", "js/device-units-ui.js", "js/data/device-units.js", "js/industry-studio.js", "css/industry-studio.css",
   "js/clothing-ui.js", "js/data/clothing-variants.js", "js/data/table-service.js", "js/table-service-ui.js",
-  "index.html", "manifest.webmanifest", "css/styles.css", "css/pos-fixes.css", "css/custom-select.css", "css/procurement.css", "css/returns.css", "css/cash-drawer.css", "css/eod-closing.css", "css/audit-log.css", "css/low-stock.css", "css/reports.css", "css/loyalty.css", "css/staff.css",
+  "index.html", "manifest.webmanifest", "css/styles.css", "css/pos-fixes.css", "css/custom-select.css", "css/procurement.css", "css/returns.css", "css/cash-drawer.css", "css/eod-closing.css", "css/audit-log.css", "css/low-stock.css", "css/reports.css", "css/loyalty.css", "css/staff.css", "css/showcase.css", "css/showroom.css",
   "storefront.html", "js/storefront-ui.js", "js/data/plugins.js", "js/delivery-ui.js", "vendor/jsQR.js", "vendor/qrcode.js", "apps-script/Code.gs",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png",
-  "js/app.js", "js/approval.js", "js/analytics.js", "js/barcode.js", "js/custom-select.js", "js/procurement-router.js", "js/procurement.js", "js/returns-exchanges.js", "js/cash-drawer.js", "js/eod-closing.js", "js/audit-log.js", "js/low-stock.js", "js/reports.js", "js/loyalty.js", "js/staff.js", "js/customers.js", "js/ux-standards.js", "js/installation.js", "js/i18n.js", "js/performance.js",
+  "js/app.js", "js/approval.js", "js/analytics.js", "js/barcode.js", "js/custom-select.js", "js/procurement-router.js", "js/procurement.js", "js/returns-exchanges.js", "js/cash-drawer.js", "js/eod-closing.js", "js/audit-log.js", "js/low-stock.js", "js/reports.js", "js/loyalty.js", "js/staff.js", "js/customers.js", "js/ux-standards.js", "js/installation.js", "js/i18n.js", "js/performance.js", "js/showroom-boot.js", "js/showroom-sheets.js", "js/showcase-meta.js",
   "js/dashboard.js", "js/inventory.js", "js/labels.js", "js/media.js", "js/pos.js", "js/pwa.js", "js/qr.js", "js/receipt.js", "js/invoice-share.js", "js/invoice-docx.js", "js/invoice-logo.js", "js/invoice-pdf.js", "js/gst-bill.js", "js/sales.js", "js/scanner.js", "js/settings.js", "js/quotes.js", "quote.html", "js/quote-public.js", "demos.html", "showcase.html", "css/showcase.css", "js/showcase.js", "js/demo-presets.js", "js/industry-demo.js", "css/dashboard-styles.css", "js/bill-gateway-settings.js", "js/store.js", "js/theme.js", "js/transfer.js", "js/ui.js",
   "js/data/stock-batches.mjs", "js/data/backend.js", "js/data/engine.js", "js/data/folder-backup.js", "js/data/hybrid-adapter.js", "js/data/idb.js", "js/data/logic.js", "js/data/tax-master.js", "js/data/tax-catalogue.js", "js/data/local-adapter.js", "js/data/sample.js", "js/data/sheets-adapter.js",
 ];
