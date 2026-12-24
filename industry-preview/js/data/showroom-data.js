@@ -90,6 +90,17 @@ const brands = {
   clothing:'Thread & Tide', drone:'SkyForge Drones', computer:'ByteCraft Systems',
   wholesale:'PlugPoint Supply', refurbished:'Reboot Server Co.', restaurant:'Pepper & Plate'
 };
+const variants = {
+  grocery:['250 g pack','500 g pack','1 kg pack','2 kg pack','family pack'],
+  oil:['250 ml bottle','500 ml bottle','1 L bottle','2 L bottle','5 L tin'],
+  cosmetics:['travel size','30 ml','50 ml','100 ml','combo pack'],
+  clothing:['XS / Black','S / Navy','M / White','L / Olive','XL / Beige'],
+  drone:['single unit','pair pack','3-piece kit','S500 compatible','S550 compatible'],
+  computer:['8 GB configuration','16 GB configuration','32 GB configuration','black edition','white edition'],
+  wholesale:['single pack','5-piece pack','10-piece carton','bulk carton','retail bundle'],
+  refurbished:['16 GB / 512 GB','32 GB / 1 TB','64 GB / 1 TB','tower configuration','rack configuration'],
+  restaurant:['single portion','regular portion','large portion','meal combo','family combo']
+};
 // Only explicitly matched product photos are attached below. Variants without their
 // own verified product photo intentionally keep the POS fallback instead of inheriting
 // a visually unrelated image from another item.
