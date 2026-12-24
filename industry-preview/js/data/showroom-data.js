@@ -13,6 +13,11 @@ const img = {
   shirt: 'https://image.hm.com/assets/hm/f2/98/f29884c8477173ec86d32f81aac3c8a5ee14e0b5_xxl-1.jpg?imwidth=800',
   casualShirt: 'https://image.hm.com/assets/hm/7c/10/7c100d6debc491798addc9a3a50957bdc2fcfb72d2.jpg?imwidth=800',
   drone: 'https://cdn11.bigcommerce.com/s-yo2n39m6g3/images/stencil/1280x1280/products/1896/3856/65575__49509.1583851563.jpg?c=2',
+  groceryMix: 'https://cdn.grofers.com/da/cms-assets/cms/product/a2560375-d072-4eb0-b78f-d5dadc716588.jpg',
+  oilCoconut: 'https://urbanmills.in/cdn/shop/files/IMG-20240924-WA0035.jpg?v=1728643553',
+  clothingAlt: 'https://image.hm.com/assets/hm/f6/74/f674008ee150a6d8c439752a7e77907ae2e6d797.jpg?imwidth=800',
+  wholesaleAlt: 'https://bestor.in/cdn/shop/files/Artboard4_10.png?v=1720010497&width=1000',
+  restaurantMenu: 'https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto%2Cw_400/udjlu2jjcsspexmjxceg',
   gpu: 'https://mdcomputers.in/image/catalog/2026/feb/19-02-26/rtx-5060-shadow-2x-oc.webp',
   oil: 'https://urbanmills.in/cdn/shop/files/Image_Front.jpg?v=1739862322&width=600',
   peripherals: 'https://bestor.in/cdn/shop/files/Artboard1_9.png?v=1720258035',
@@ -63,6 +68,49 @@ const catalogues = {
     ['Breakfast','Idli plate · 2 pcs',45,img.idli],['Breakfast','Masala dosa',90,img.dosa],['Breakfast','Ven pongal',75],['Breakfast','Onion uthappam',85],['Meals','South Indian meals',140],['Meals','Curd rice',85],['Meals','Veg biryani',125],['Meals','Lemon rice',90],['Snacks','Vegetable cutlet',55],['Snacks','Samosa',25],['Snacks','Paneer 65',130],['Snacks','Masala vada · 2 pcs',35],['Desserts','Payasam',70],['Desserts','Fruit bowl',65],['Desserts','Gulab jamun · 2 pcs',55],['Drinks','Filter coffee',35],['Drinks','Tea',20],['Drinks','Lime juice',45],['Drinks','Buttermilk',30],['Combos','Idli + coffee combo',70]]}
 };
 
+const brands = {
+  grocery:'Daily Basket', oil:'Nallennai Mill', cosmetics:'Blush & Bloom',
+  clothing:'Thread & Tide', drone:'SkyForge Drones', computer:'ByteCraft Systems',
+  wholesale:'PlugPoint Supply', refurbished:'Reboot Server Co.', restaurant:'Pepper & Plate'
+};
+const imagePools = {
+  grocery:[img.tomato,img.groceryMix],
+  oil:[img.oil,img.oilCoconut],
+  cosmetics:[img.cosmetic,img.skincare],
+  clothing:[img.shirt,img.casualShirt,img.clothingAlt],
+  drone:[img.drone],
+  computer:[img.gpu],
+  wholesale:[img.peripherals,img.wholesaleAlt],
+  refurbished:[img.server],
+  restaurant:[img.idli,img.dosa,img.restaurantMenu]
+};
+const variants = {
+  grocery:['250 g pack','500 g pack','1 kg pack','2 kg pack','family pack'],
+  oil:['250 ml bottle','500 ml bottle','1 L bottle','2 L bottle','5 L tin'],
+  cosmetics:['travel size','30 ml','50 ml','100 ml','combo pack'],
+  clothing:['XS / Black','S / Navy','M / White','L / Olive','XL / Beige'],
+  drone:['single unit','pair pack','3-piece kit','S500 compatible','S550 compatible'],
+  computer:['8 GB configuration','16 GB configuration','32 GB configuration','black edition','white edition'],
+  wholesale:['single pack','5-piece pack','10-piece carton','bulk carton','retail bundle'],
+  refurbished:['16 GB / 512 GB','32 GB / 1 TB','64 GB / 1 TB','tower configuration','rack configuration'],
+  restaurant:['single portion','regular portion','large portion','meal combo','family combo']
+};
+// Expand each reference assortment into useful demo variants. Every seeded SKU
+// receives a representative image so Billing and Inventory render as catalog pages.
+for (const [industry, catalog] of Object.entries(catalogues)) {
+  const baseRows=catalog.rows.slice();
+  const labels=variants[industry];
+  const pool=imagePools[industry];
+  catalog.rows=baseRows.flatMap((row,index)=>[
+    row[3] ? row : [row[0],row[1],row[2],pool[index%pool.length]],
+    ...labels.map((label,variantIndex)=>[
+      row[0],
+      row[1]+' · '+label,
+      Math.max(1,Math.round(row[2]*(1+variantIndex*0.07))),
+      pool[(index+variantIndex+1)%pool.length]
+    ])
+  ]).slice(0,120);
+}
 export const showroomIndustries = Object.keys(catalogues);
 export const showroomMeta = Object.fromEntries(Object.entries(catalogues).map(([id,c]) => [id, {
   name:c.name, accent:palettes[id], image:c.rows.find(r=>r[3])?.[3] || '',
@@ -79,7 +127,7 @@ export function buildIndustryShowroom(industry) {
     unit:'pc', price, cost:Math.round(price*.72), taxRate:0, stock: serialized?1:i===10 ? 4 : 25+i*3,
     reorderLevel:8, isActive:true, emoji:industry==='restaurant'?'🍽️':industry==='grocery'?'🛒':'📦', imageUrl:imageUrl||''
   };});
-  const db=buildDemoDb({products, settings:{storeName:'Marvels '+c.name+' Demo',brandTagline:c.name,productImageMode:'photo',themeColor:palettes[industry],
+  const db=buildDemoDb({products, settings:{storeName:brands[industry],brandTagline:c.name,productImageMode:'photo',themeColor:palettes[industry],
     pluginTableService:JSON.stringify({enabled:industry==='restaurant',tables:industry==='restaurant'?['Table 1','Table 2','Table 3','Table 4']:[],menuCategories:industry==='restaurant'?['Breakfast','Meals','Snacks','Desserts','Drinks']:[]}),
     industryClothingEnabled:industry==='clothing'?'true':'false',
     industryComputerEnabled:['computer','wholesale','refurbished'].includes(industry)?'true':'false'}});
