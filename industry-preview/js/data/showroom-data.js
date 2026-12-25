@@ -7,6 +7,7 @@ import { restaurantCatalog } from './restaurant-catalog.js';
 import { oilCatalog } from './oil-catalog.js';
 import { droneCatalog } from './drone-catalog.js';
 import { groceryCatalog } from './grocery-catalog.js';
+import { refurbishedCatalog } from './refurbished-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -56,7 +57,7 @@ const source = {
   drone: { name:'Pyrodrone', url:'https://pyrodrone.com' },
   computer: { name:'EliteHubs', url:'https://elitehubs.com' },
   wholesale: { name:'Bestor / Portronics', url:'https://bestor.in' },
-  refurbished: { name:'ServerBasket', url:'https://www.serverbasket.com/' },
+  refurbished: { name:'KahnServers / ServerDukan', url:'https://kahnservers.co.uk' },
   restaurant: { name:'TheMealDB', url:'https://www.themealdb.com' }
 };
 const palettes = {
@@ -114,7 +115,7 @@ const variants = {
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
-  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog, grocery:groceryCatalog}[industry];
+  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog, grocery:groceryCatalog, refurbished:refurbishedCatalog}[industry];
   if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
