@@ -4,6 +4,8 @@ import { clothingCatalog } from './clothing-catalog.js';
 import { computerCatalog } from './computer-catalog.js';
 import { wholesaleCatalog } from './wholesale-catalog.js';
 import { restaurantCatalog } from './restaurant-catalog.js';
+import { oilCatalog } from './oil-catalog.js';
+import { droneCatalog } from './drone-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -111,7 +113,7 @@ const variants = {
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
-  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog}[industry];
+  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog}[industry];
   if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
