@@ -8,7 +8,7 @@
   if (!allowed.includes(industry)) return;
   try {
     const nativeSession=window.sessionStorage, nativeLocal=window.localStorage;
-    const key='marvels.showroom.session.'+industry;
+    const key='marvels.showroom.session.v22.'+industry;
     let id=nativeSession.getItem(key);
     if (!id || !/^[a-f0-9]{32}$/.test(id)) {
       id=Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('');
