@@ -24,4 +24,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add industry-preview/assets industry-preview/js/data
-          git diff --cached --quiet || (git commit -m "Publish remaining matched demo photos" && git push)
+          git diff --cached --quiet || (git commit -m "Publish remaining matched demo photos" && git pull --rebase origin gh-pages && git push)
