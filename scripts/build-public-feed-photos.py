@@ -23,7 +23,7 @@ def food(industry):
  return rows
 def shop(industry):
  sources={"grocery":[("Shastha","https://shasthaonline.com"),("ezeeBASKET","https://ezeebasket.com")],"drone":[("Pyrodrone","https://pyrodrone.com"),("GetFPV","https://www.getfpv.com")],
- "refurbished":[("Serverwale","https://serverwale.com"),("ServerDukan","https://serverdukan.com"),("TechMikeNY","https://techmikeny.com"),("UnixSurplus","https://unixsurplus.com")]}
+ "refurbished":[("KahnServers","https://kahnservers.co.uk"),("Server Superstore","https://serversuperstore.com"),("Serverwale","https://serverwale.com"),("ServerDukan","https://serverdukan.com"),("TechMikeNY","https://techmikeny.com"),("UnixSurplus","https://unixsurplus.com")]}
  rows=[]
  for brand,base in sources[industry]:
   for page in range(1,4):
@@ -68,4 +68,4 @@ def build(i):
  for name,b in files:(dest/name).write_bytes(b)
  (ROOT/"js"/"data"/(i+"-catalog.js")).write_text("export const "+i+"Catalog = "+json.dumps(out,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
  print(i,"published",len(out),flush=True)
-for i in ["grocery","refurbished"]:build(i)
+for i in ["refurbished"]:build(i)
