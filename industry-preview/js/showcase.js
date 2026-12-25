@@ -24,7 +24,7 @@ try {
     const count=document.createElement('span');count.className='product-count';count.textContent=meta.productCount+' demo products';art.append(photo,count);
     const title=document.createElement('h3');title.textContent=demo.name;
     const description=document.createElement('p');description.textContent=descriptions[id]||'Explore this sample store.';
-    const link=document.createElement('a');link.href='./showroom/index.html?industry='+encodeURIComponent(id)+'#/dashboard';link.textContent='Open demo';link.setAttribute('aria-label','Open '+demo.name+' demo');
+    const link=document.createElement('a');link.href='../showroom.html?industry='+encodeURIComponent(id)+'#/dashboard';link.textContent='Open demo';link.setAttribute('aria-label','Open '+demo.name+' demo');
     const source=document.createElement('a');source.className='source-link';source.href=meta.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Product reference: '+meta.sourceName;
     card.append(art,title,description,source,link);grid.append(card);
   }
