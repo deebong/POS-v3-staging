@@ -3,6 +3,7 @@ import { cosmeticsCatalog } from './cosmetics-catalog.js';
 import { clothingCatalog } from './clothing-catalog.js';
 import { computerCatalog } from './computer-catalog.js';
 import { wholesaleCatalog } from './wholesale-catalog.js';
+import { restaurantCatalog } from './restaurant-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -47,13 +48,13 @@ const img = {
 const source = {
   grocery: { name:'Blinkit', url:'https://blinkit.com/prn/desi-tomato-by-deep-rooted-tamatar/prid/559186' },
   oil: { name:'Urban Mills', url:'https://urbanmills.in/products/groundnut-oil' },
-  cosmetics: { name:'Nykaa', url:'https://www.nykaa.com/nykaa-so-creme-creamy-matte-lipstick-day-dreaming/p/683155' },
-  clothing: { name:'H&M India', url:'https://www2.hm.com/en_in/productpage.0544054003.html' },
+  cosmetics: { name:'Deconstruct / Earth Rhythm', url:'https://thedeconstruct.in' },
+  clothing: { name:'Levi’s / Jack & Jones', url:'https://levi.in' },
   drone: { name:'Robu.in', url:'https://robu.in/product-category/drone-parts/' },
-  computer: { name:'MDComputers', url:'https://mdcomputers.in' },
-  wholesale: { name:'Bestor', url:'https://bestor.in/products/6-in-1-pc-accessories-combo' },
+  computer: { name:'EliteHubs', url:'https://elitehubs.com' },
+  wholesale: { name:'Bestor / Portronics', url:'https://bestor.in' },
   refurbished: { name:'ServerBasket', url:'https://www.serverbasket.com/' },
-  restaurant: { name:'District dining · Coimbatore', url:'https://www.district.in/dining/coimbatore/restaurants' }
+  restaurant: { name:'TheMealDB', url:'https://www.themealdb.com' }
 };
 const palettes = {
   grocery:'#16835d', oil:'#a66b16', cosmetics:'#ad477a', clothing:'#8059a5', drone:'#2764c5',
@@ -110,7 +111,7 @@ const variants = {
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
-  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog}[industry];
+  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog}[industry];
   if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
@@ -140,7 +141,7 @@ export function buildIndustryShowroom(industry) {
     reorderLevel:8, isActive:true, emoji:industry==='restaurant'?'🍽️':industry==='grocery'?'🛒':'📦', imageUrl:imageUrl||''
   };});
   const db=buildDemoDb({products, settings:{storeName:brands[industry],brandTagline:c.name,productImageMode:'photo',themeColor:palettes[industry],
-    pluginTableService:JSON.stringify({enabled:industry==='restaurant',tables:industry==='restaurant'?['Table 1','Table 2','Table 3','Table 4']:[],menuCategories:industry==='restaurant'?['Breakfast','Meals','Snacks','Desserts','Drinks']:[]}),
+    pluginTableService:JSON.stringify({enabled:industry==='restaurant',tables:industry==='restaurant'?['Table 1','Table 2','Table 3','Table 4']:[],menuCategories:industry==='restaurant'?[...new Set(products.map(p=>p.category))]:[]}),
     industryClothingEnabled:industry==='clothing'?'true':'false',
     industryComputerEnabled:['computer','wholesale','refurbished'].includes(industry)?'true':'false'}});
   for(const name of ['Asha Kumar','Ravi Menon','Meera Devi','Sample Trade Customer']) {
