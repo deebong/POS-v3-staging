@@ -33,15 +33,17 @@ export function mountDemoCatalog(host) {
     '<hr><div><h4 style="margin:0">Manage imported products</h4><p class="muted">Archiving hides starter products from billing. Existing invoices and stock history remain intact.</p></div>'+
     '<div data-list style="display:grid;gap:8px"></div><div><button class="btn btn-outline" data-archive-all>Archive all active starter products</button></div></div></section>';
   const list=host.querySelector("[data-list]");
+  const archived=new Set();
+  const activeRows=()=>state.all.filter(p=>p.demoSource && p.isActive && !archived.has(p.sku));
   const render=()=>{
-    const rows=state.all.filter(p=>p.demoSource && p.isActive);
+    const rows=activeRows();
     list.innerHTML=rows.length ? rows.map(p=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>'+esc(p.name)+'</span><button class="btn btn-outline btn-sm" data-archive="'+esc(p.sku)+'">Archive</button></div>').join("") : '<p class="muted">No active starter products.</p>';
     host.querySelector("[data-archive-all]").disabled=!rows.length;
   };
   const archive=async skus=>{
     if(!skus.length) return;
     if(!await confirmDialog({title:"Archive starter products?",message:"This hides "+skus.length+" imported products from billing. Stock and past invoices are retained. Review any products you have since adopted before continuing.",confirmText:"Archive"}))return;
-    try{for(let i=0;i<skus.length;i+=200)await archiveDemoProducts(skus.slice(i,i+200));render();toast("Starter products archived");}
+    try{for(let i=0;i<skus.length;i+=200){const batch=skus.slice(i,i+200);await archiveDemoProducts(batch);batch.forEach(s=>archived.add(s));render();}render();toast("Starter products archived");}
     catch(e){toast(e.message,"error");render();}
   };
   const photos=host.querySelector("[data-photos]"), rights=host.querySelector("[data-rights]");
@@ -49,11 +51,11 @@ export function mountDemoCatalog(host) {
   host.querySelector("[data-import]").onclick=async e=>{
     if(photos.checked && !rights.checked){toast("Confirm photo usage permission first.","error");return;}
     const btn=e.currentTarget;btn.disabled=true;
-    try{const r=await importDemoCatalog(host.querySelector("[data-industry]").value,{includePhotos:photos.checked});toast(r.products.length+" products imported; "+r.skipped+" duplicates skipped.");render();}
+    try{const r=await importDemoCatalog(host.querySelector("[data-industry]").value,{includePhotos:photos.checked});r.products.forEach(p=>archived.delete(p.sku));toast(r.products.length+" products imported; "+r.skipped+" duplicates skipped.");render();}
     catch(err){toast(err.message,"error");}
     finally{btn.disabled=false;}
   };
   list.onclick=e=>{const b=e.target.closest("[data-archive]");if(b)archive([b.dataset.archive]);};
-  host.querySelector("[data-archive-all]").onclick=()=>archive(state.all.filter(p=>p.demoSource&&p.isActive).map(p=>p.sku));
+  host.querySelector("[data-archive-all]").onclick=()=>archive(activeRows().map(p=>p.sku));
   render();
 }
