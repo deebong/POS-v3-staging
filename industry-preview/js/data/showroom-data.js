@@ -6,6 +6,7 @@ import { wholesaleCatalog } from './wholesale-catalog.js';
 import { restaurantCatalog } from './restaurant-catalog.js';
 import { oilCatalog } from './oil-catalog.js';
 import { droneCatalog } from './drone-catalog.js';
+import { groceryCatalog } from './grocery-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
 
@@ -48,11 +49,11 @@ const img = {
   server: 'https://www.serverbasket.net/eg/wp-content/uploads/2023/08/Dell-PowerEdge-R810-Server.jpg'
 };
 const source = {
-  grocery: { name:'Blinkit', url:'https://blinkit.com/prn/desi-tomato-by-deep-rooted-tamatar/prid/559186' },
-  oil: { name:'Urban Mills', url:'https://urbanmills.in/products/groundnut-oil' },
+  grocery: { name:'Shastha', url:'https://shasthaonline.com' },
+  oil: { name:'Open Food Facts', url:'https://world.openfoodfacts.org' },
   cosmetics: { name:'Deconstruct / Earth Rhythm', url:'https://thedeconstruct.in' },
   clothing: { name:'Levi’s / Jack & Jones', url:'https://levi.in' },
-  drone: { name:'Robu.in', url:'https://robu.in/product-category/drone-parts/' },
+  drone: { name:'Pyrodrone', url:'https://pyrodrone.com' },
   computer: { name:'EliteHubs', url:'https://elitehubs.com' },
   wholesale: { name:'Bestor / Portronics', url:'https://bestor.in' },
   refurbished: { name:'ServerBasket', url:'https://www.serverbasket.com/' },
@@ -113,7 +114,7 @@ const variants = {
 // a visually unrelated image from another item.
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
-  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog}[industry];
+  const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog, grocery:groceryCatalog}[industry];
   if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
   catalog.rows=baseRows.flatMap(row=>[
