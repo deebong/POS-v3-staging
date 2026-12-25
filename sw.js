@@ -1,7 +1,7 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "marvels-staging-catalog-v23";
+const VERSION = "marvels-staging-catalog-v24";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";

@@ -4,7 +4,7 @@ import { archiveDemoProducts, importProducts, loadAll, saveSettings, state } fro
 import { currentStaff } from "./staff.js";
 import { confirmDialog, esc, toast } from "./ui.js";
 
-export async function importDemoCatalog(industry) {
+export async function importDemoCatalog(industry,{includePhotos=false}={}) {
   if(currentStaff()?.role!=="admin") throw new Error("Super Admin access is required.");
   const mode=getConfig().mode;
   if(mode!=="local") {
@@ -14,10 +14,10 @@ export async function importDemoCatalog(industry) {
       throw new Error("Update Code.gs, sign in and sync before importing a starter catalog.");
     if(mode==="hybrid") await backend.sync({pull:true,throwOnError:true});
   }
-  const products=demoProducts(industry);
+  const products=demoProducts(industry).map(p=>includePhotos?p:{...p,imageUrl:""});
   const result=await importProducts(products);
   if(mode==="hybrid") await backend.sync({pull:true,throwOnError:true});
-  await saveSettings({productImageMode:"photo"});
+  if(includePhotos) await saveSettings({productImageMode:"photo"});
   return result;
 }
 
@@ -27,7 +27,8 @@ export function mountDemoCatalog(host) {
   host.innerHTML='<section class="card" style="margin-top:20px"><div class="card-body" style="display:grid;gap:14px">'+
     '<div><h3 style="margin:0">Starter product catalogs</h3><p class="muted">Import optional sample products and photo links. Prices are examples, stock starts at zero, and no sales are created.</p></div>'+
     '<label class="field">Industry<select class="select" data-industry>'+options+'</select></label>'+
-    '<label><input type="checkbox" data-rights> I have permission to use the included product photos.</label>'+
+    '<label><input type="checkbox" data-photos> Include hosted product photos</label>'+
+    '<label data-rights-row hidden><input type="checkbox" data-rights> I have permission to use the included product photos.</label>'+
     '<div><button class="btn btn-primary" data-import>Import starter catalog</button></div>'+
     '<hr><div><h4 style="margin:0">Manage imported products</h4><p class="muted">Archiving hides starter products from billing. Existing invoices and stock history remain intact.</p></div>'+
     '<div data-list style="display:grid;gap:8px"></div><div><button class="btn btn-outline" data-archive-all>Archive all active starter products</button></div></div></section>';
@@ -43,10 +44,12 @@ export function mountDemoCatalog(host) {
     try{for(let i=0;i<skus.length;i+=200)await archiveDemoProducts(skus.slice(i,i+200));render();toast("Starter products archived");}
     catch(e){toast(e.message,"error");render();}
   };
+  const photos=host.querySelector("[data-photos]"), rights=host.querySelector("[data-rights]");
+  photos.onchange=()=>{host.querySelector("[data-rights-row]").hidden=!photos.checked;if(!photos.checked)rights.checked=false;};
   host.querySelector("[data-import]").onclick=async e=>{
-    if(!host.querySelector("[data-rights]").checked){toast("Confirm photo usage permission first.","error");return;}
+    if(photos.checked && !rights.checked){toast("Confirm photo usage permission first.","error");return;}
     const btn=e.currentTarget;btn.disabled=true;
-    try{const r=await importDemoCatalog(host.querySelector("[data-industry]").value);toast(r.products.length+" products imported; "+r.skipped+" duplicates skipped.");render();}
+    try{const r=await importDemoCatalog(host.querySelector("[data-industry]").value,{includePhotos:photos.checked});toast(r.products.length+" products imported; "+r.skipped+" duplicates skipped.");render();}
     catch(err){toast(err.message,"error");}
     finally{btn.disabled=false;}
   };
