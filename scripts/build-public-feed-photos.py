@@ -22,8 +22,8 @@ def food(industry):
    rows.append(("Edible oils" if industry=="oil" else "Packaged groceries",(brand+" · " if brand else "")+name,99,img))
  return rows
 def shop(industry):
- sources={"drone":[("Pyrodrone","https://pyrodrone.com"),("GetFPV","https://www.getfpv.com")],
- "refurbished":[("ServerDukan","https://serverdukan.com"),("TechMikeNY","https://techmikeny.com"),("UnixSurplus","https://unixsurplus.com")]}
+ sources={"grocery":[("Shastha","https://shasthaonline.com"),("ezeeBASKET","https://ezeebasket.com")],"drone":[("Pyrodrone","https://pyrodrone.com"),("GetFPV","https://www.getfpv.com")],
+ "refurbished":[("Serverwale","https://serverwale.com"),("ServerDukan","https://serverdukan.com"),("TechMikeNY","https://techmikeny.com"),("UnixSurplus","https://unixsurplus.com")]}
  rows=[]
  for brand,base in sources[industry]:
   for page in range(1,4):
@@ -35,7 +35,7 @@ def shop(industry):
     if not title or not imgs:continue
     if industry=="refurbished" and not any(s in (title+" "+str(p.get("product_type",""))).lower() for s in ["server","dell","hpe","hp ","lenovo","cisco","xeon","sas","workstation","network"]):continue
     src=imgs[0].get("src")
-    if src: rows.append((str(p.get("product_type") or industry.title())[:48],brand+" · "+title[:130],999 if industry=="drone" else 14999,src))
+    if src: rows.append((str(p.get("product_type") or industry.title())[:48],brand+" · "+title[:130],round(float((p.get("variants") or [{}])[0].get("price") or 99)),src))
    if len(products)<250 or len(rows)>=180:break
  return rows
 def image(row):
@@ -48,7 +48,7 @@ def image(row):
   return row,b,(".webp" if "webp" in t else ".png" if "png" in t else ".jpg"),hashlib.sha256(b).hexdigest()
  except Exception:return None
 def build(i):
- rows=food(i) if i in ("grocery","oil") else shop(i)
+ rows=(shop(i)+food(i) if i=="grocery" else food(i) if i=="oil" else shop(i))
  seen=set(); unique=[]
  for r in rows:
   k=r[3].split("?")[0]
@@ -68,4 +68,4 @@ def build(i):
  for name,b in files:(dest/name).write_bytes(b)
  (ROOT/"js"/"data"/(i+"-catalog.js")).write_text("export const "+i+"Catalog = "+json.dumps(out,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
  print(i,"published",len(out),flush=True)
-for i in ["grocery","oil","drone","refurbished"]:build(i)
+for i in ["grocery","refurbished"]:build(i)
