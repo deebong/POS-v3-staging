@@ -321,10 +321,10 @@ function renderGrid() {
       const q = inCart.get(p.id);
       return `
       <button class="pcard" data-id="${p.id}" ${st === "out" ? "disabled" : ""} title="${esc(p.name)}">
-        <span class="sku">${esc(p.sku)}</span>
         ${q ? `<span class="in-cart">${num(q)}</span>` : ""}
         <div class="pic" style="--tint:${catTint(p.category)}">${mediaHtml(p)}</div>
         <div class="nm">${esc(p.name)}${p.nameTa ? `<small class="secondary-name" lang="ta">${esc(p.nameTa)}</small>` : ""}</div>
+        <div class="product-code" title="Internal SKU">${esc(p.sku)}</div>
         <div class="row">
           <div class="price">${money(p.price)}<small>/${esc(p.unit)}</small></div>
           <div class="stk ${st}">${stk}</div>

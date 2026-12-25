@@ -43,7 +43,7 @@ var SCHEMA = {
   InvoiceShares: [['tokenHash','s'],['invoiceNo','s'],['kind','s'],['expiresAt','d'],['revoked','b']],
   Products: [['id', 'n'], ['sku', 's'], ['barcode', 's'], ['name', 's'], ['nameTa', 's'], ['category', 's'], ['emoji', 's'], ['unit', 's'],
     ['price', 'n'], ['cost', 'n'], ['taxRate', 'n'], ['stock', 'n'], ['reorderLevel', 'n'], ['isActive', 'b'],
-    ['createdAt', 'd'], ['updatedAt', 'd'], ['imageUrl', 's'], ['labelNamePct', 'n'], ['labelSkuPct', 'n'], ['labelPricePct', 'n'], ['hsn', 's'], ['deviceSerial', 's'], ['warrantyMonths', 'n']],
+    ['createdAt', 'd'], ['updatedAt', 'd'], ['imageUrl', 's'], ['labelNamePct', 'n'], ['labelSkuPct', 'n'], ['labelPricePct', 'n'], ['hsn', 's'], ['deviceSerial', 's'], ['warrantyMonths', 'n'], ['demoSource', 's']],
   Sales: [['id', 'n'], ['invoiceNo', 's'], ['createdAt', 'd'], ['customerName', 's'], ['customerPhone', 's'], ['customerAddress', 's'],
     ['subtotal', 'n'], ['discount', 'n'], ['tax', 'n'], ['total', 'n'], ['paymentMethod', 's'], ['amountPaid', 'n'],
     ['changeDue', 'n'], ['status', 's'], ['note', 's'], ['voidedAt', 'd'], ['clientRef', 's'], ['gstSupply', 's'], ['deliveryData', 's'], ['splitData', 's']],
@@ -151,10 +151,11 @@ var ACTIONS = {
   billGatewayManage: billGatewayManage_,
   auditAppend: auditAppend_,
   saveProduct: function (r) { return withLock_(function () { return saveProduct_(r); }); },
+  archiveDemoProducts: function(r){return withLock_(function(){return archiveDemoProducts_(r);});},
   updateProductTax: function(r){authRequireRole_(r,'manager');return withLock_(function(){return updateProductTax_(r);});},
   deleteProduct: function (r) { return withLock_(function () { return deleteProduct_(r); }); },
   adjustStock: function (r) { return withLock_(function () { return adjustStock_(r); }); },
-  importProducts: function (r) { return withLock_(function () { return importProducts_(r); }); },
+  importProducts: function (r) { if((r.products||[]).some(function(p){return !!p.demoSource;})) authRequireRole_(r,'admin'); return withLock_(function () { return importProducts_(r); }); },
   checkout: function (r) { return withLock_(function () { return checkout_(r); }); },
   restaurantManage: function(r) { return withLock_(function(){ ensureAll_(); return restaurantManage_(r); }); },
   shopManage: shopManage_,
@@ -316,7 +317,7 @@ function requireActionAuth_(req) {
   var roles = {
     bootstrap: 'cashier', getSale: 'cashier', procurementBootstrap: 'manager', restaurantManage: 'cashier',
     billGatewayManage: 'admin', updateProductTax: 'manager', createInvoiceShare: 'cashier', revokeInvoiceShares: 'cashier',
-    saveProduct: 'manager', deleteProduct: 'manager', adjustStock: 'manager', importProducts: 'manager',
+    archiveDemoProducts: 'admin', saveProduct: 'manager', deleteProduct: 'manager', adjustStock: 'manager', importProducts: 'manager',
     loyaltyManage: 'manager', whatsappManage: 'admin', shopManage: 'admin', updateDelivery: 'cashier', checkout: 'cashier', voidSale: 'manager', saveSettings: 'admin', importBulk: 'manager',
     uploadImage: 'manager', saveCustomer: 'cashier', backupStatus: 'admin', backupSetup: 'admin',
     backupNow: 'admin', backupVerify: 'admin', backupRestore: 'admin', procurementSync: 'manager',
@@ -332,7 +333,7 @@ function requireActionAuth_(req) {
     var minRole='cashier';
     ops.forEach(function(op){
       var type=String(op && op.type || '');
-      if (type==='settings') minRole='admin';
+      if (type==='settings' || (type==='import' && (op.payload&&op.payload.products||[]).some(function(p){return !!p.demoSource;}))) minRole='admin';
       else if (minRole==='cashier' && ['sale','customer.save','audit','delivery.status'].indexOf(type)<0) minRole='manager';
     });
     return authRequireRole_(req,minRole);
@@ -795,6 +796,7 @@ function parseProduct_(b) {
   if (!sku) sku = 'P-' + new Date().getTime().toString(36).toUpperCase();
   return {
     sku: sku,
+    demoSource: demoSource_(b.demoSource),
     barcode: str_(b.barcode, 40),
     name: name,
     category: str_(b.category, 60) || 'General',
@@ -810,6 +812,10 @@ function parseProduct_(b) {
   };
 }
 
+function demoSource_(v) {
+  var s=String(v||'');
+  return /^catalog-v1:(grocery|oil|cosmetics|clothing|drone|computer|wholesale|refurbished|restaurant)$/.test(s)?s:'';
+}
 function warrantyMonths_(v) {
   var n = Number(v || 0);
   if (Math.floor(n) !== n || n < 0 || n > 120) throw new Error('Warranty must be 0–120 months.');
@@ -832,7 +838,7 @@ function pubProduct_(p) {
     id: p.id, sku: p.sku, barcode: p.barcode || null, name: p.name, category: p.category, emoji: p.emoji,
     unit: p.unit, price: p.price, cost: p.cost, taxRate: p.taxRate, hsn: p.hsn || '', stock: p.stock, reorderLevel: p.reorderLevel,
     isActive: p.isActive, createdAt: p.createdAt, updatedAt: p.updatedAt, imageUrl: p.imageUrl || '', nameTa: p.nameTa || '',
-    deviceSerial: p.deviceSerial || '', warrantyMonths: p.warrantyMonths || 0,
+    demoSource: p.demoSource || '', deviceSerial: p.deviceSerial || '', warrantyMonths: p.warrantyMonths || 0,
     labelNamePct: p.labelNamePct || 0, labelSkuPct: p.labelSkuPct || 0, labelPricePct: p.labelPricePct || 0
   };
 }
@@ -941,7 +947,7 @@ function bootstrap_(req) {
     products: products,
     sales: sales.map(pubSale_),
     saleItems: withBatchAllocations_(items),
-    features: ['batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1', 'restaurant-draft-billing-v1', 'restaurant-auto-kitchen-v1'],
+    features: ['demo-catalog-v1', 'batch-sale-sync', 'batch-opening-sync', 'single-file-install', 'door-delivery-v1', 'table-service-v1', 'device-warranty-sync-v1', 'restaurant-orders-v1', 'restaurant-reservations-v1', 'restaurant-menu-v1', 'adaptive-table-v1', 'restaurant-split-v1', 'restaurant-kitchen-v1', 'restaurant-pause-v1', 'restaurant-draft-billing-v1', 'restaurant-auto-kitchen-v1'],
     whatsappAvailable: waAvailable_(),
     customers: readTable_('Customers').filter(function (x) { return x.active !== false; }),
     spreadsheetUrl: ss.getUrl(),
@@ -996,12 +1002,13 @@ function saveProduct_(req) {
   if (id) {
     var cur = products.filter(function (p) { return p.id === id; })[0];
     if (!cur) throw new Error('Product not found');
-    Object.keys(data).forEach(function (k) { if (k !== 'stock') cur[k] = data[k]; }); // stock only via adjustStock
+    Object.keys(data).forEach(function (k) { if (k !== 'stock' && k !== 'demoSource') cur[k] = data[k]; }); // stock only via adjustStock
     cur.updatedAt = iso;
     writeRow_('Products', cur._row, cur);
     return { product: pubProduct_(cur) };
   }
   var p = data;
+  p.demoSource = '';
   p.id = lastId_('Products') + 1;
   p.createdAt = iso;
   p.updatedAt = iso;
@@ -1059,6 +1066,19 @@ function importProducts_(req) {
   appendRows_('Products', created);
   appendRows_('StockMovements', moves);
   return { products: created.map(pubProduct_), skipped: skipped };
+}
+
+function archiveDemoProducts_(req) {
+  var list=req.skus;
+  if(!Array.isArray(list)||!list.length||list.length>200) throw new Error('Select 1–200 starter products.');
+  var wanted={}, count=0;
+  list.forEach(function(s){wanted[String(s).toUpperCase()]=true;});
+  var products=readTable_('Products').filter(function(p){return wanted[String(p.sku).toUpperCase()];});
+  if(products.length!==Object.keys(wanted).length || products.some(function(p){return !demoSource_(p.demoSource);}))
+    throw new Error('Selection contains a non-demo or missing product.');
+  var now=new Date().toISOString();
+  products.forEach(function(p){p.isActive=false;p.updatedAt=now;writeRow_('Products',p._row,p);});
+  return {products:products.map(pubProduct_)};
 }
 
 function deleteProduct_(req) {
@@ -1620,13 +1640,14 @@ function syncProduct_(p) {
   var iso = new Date().toISOString();
   if (target) {
     assertUnique_(products, data, target.id);
-    Object.keys(data).forEach(function (k) { if (k !== 'stock') target[k] = data[k]; });
+    Object.keys(data).forEach(function (k) { if (k !== 'stock' && k !== 'demoSource') target[k] = data[k]; });
     target.updatedAt = iso;
     writeRow_('Products', target._row, target);
     return { productId: target.id };
   }
   if (!p.isCreate) return { warning: 'Product ' + (p.matchSku || data.sku) + ' no longer exists on the sheet — edit skipped' };
   assertUnique_(products, data, 0);
+  data.demoSource = '';
   data.id = lastId_('Products') + 1;
   data.createdAt = iso;
   data.updatedAt = iso;

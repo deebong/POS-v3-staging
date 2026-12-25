@@ -136,6 +136,7 @@ export function parseProduct(b) {
   return {
     data: {
       sku,
+      demoSource: /^catalog-v1:(grocery|oil|cosmetics|clothing|drone|computer|wholesale|refurbished|restaurant)$/.test(String(b.demoSource||"")) ? b.demoSource : "",
       barcode: str(b.barcode, 40) || null,
       name,
       nameTa: str(b.nameTa),

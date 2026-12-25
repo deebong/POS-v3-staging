@@ -313,6 +313,14 @@ export async function createHybridAdapter(cfg) {
       if (!navigator.onLine) throw new Error("You're offline");
       return remote.uploadImage(arg);
     },
+    async archiveDemoProducts(a) {
+      if(!navigator.onLine || !snapshot?.features?.includes("demo-catalog-v1")) throw new Error("Connect online and update Code.gs before archiving starter products.");
+      await sync({pull:true,throwOnError:true});
+      const res=await remote.archiveDemoProducts(a);
+      await sync({pull:true,throwOnError:true});
+      window.dispatchEvent(new CustomEvent("pos:local-change"));
+      return res;
+    },
     updateProductTax(a){return mutate(db=>engine.updateProductTax(db,a),()=>({type:"product.tax",payload:{changes:a.changes}}));},
     saveProduct({ product }) {
       const before = product && product.id ? view.products.find((p) => p.id === Number(product.id)) : null;

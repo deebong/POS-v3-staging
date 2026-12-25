@@ -1,3 +1,4 @@
+import { mountDemoCatalog } from "./demo-catalog-ui.js";
 import { industryEnabled } from "./data/industry-controls.js";
 import { openIndustryControls } from "./industry-controls-ui.js";
 import { can } from "./staff.js";
@@ -36,6 +37,7 @@ export function mountIndustryStudio(root) {
       (item.id === "restaurant" ? ' aria-controls="tableServiceForm" aria-expanded="false"' : '') +
       '>' + item.action + glyph("arrow") + '</button>' + (item.id === "computer" ? '<button type="button" class="industry-action" data-warranty>Warranty lookup</button>' : '') + '</article>'
     ).join("") + '</div>';
+  const starter=document.createElement("div");host.append(starter);mountDemoCatalog(starter);
   const restaurant = host.querySelector('[data-industry="restaurant"]');
   const clothing = host.querySelector('[data-industry="clothing"]');
   const computer = host.querySelector('[data-industry="computer"]');

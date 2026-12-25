@@ -159,6 +159,12 @@ export async function updateProductTax(changes) {
   const res=await backend.updateProductTax({changes});upsertProducts(res.products||[]);return res;
 }
 
+export async function archiveDemoProducts(skus) {
+  const res=await backend.archiveDemoProducts({skus});
+  if(!res) throw new Error("Starter catalog management is unavailable.");
+  upsertProducts(res.products||[]); emit("data:changed"); return res;
+}
+
 export async function deleteProduct(id) {
   await backend.deleteProduct({ id });
   setProducts(state.all.filter((p) => p.id !== id));

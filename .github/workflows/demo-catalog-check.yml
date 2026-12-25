@@ -1,0 +1,19 @@
+name: Starter catalog checks
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - 'js/data/**'
+      - 'tests/demo-catalog.test.mjs'
+      - 'apps-script/Code.gs'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module tests/demo-catalog.test.mjs
+      - run: node --check < apps-script/Code.gs

@@ -106,12 +106,12 @@ export function saveProduct(db, { product }) {
       (data.sku ? db.products.find((p) => same(p.sku, data.sku)) : null);
     if (!cur) throw new Error("Product not found. Refresh Inventory and try again; the product ID and SKU could not be matched.");
     assertUnique(db, data, cur.id);
-    const { stock, ...fields } = data; // eslint-disable-line no-unused-vars
+    const { stock, demoSource, ...fields } = data; // eslint-disable-line no-unused-vars
     Object.assign(cur, fields, { updatedAt: now }); // stock only changes via adjustStock
     return { product: cur };
   }
   assertUnique(db, data, 0);
-  const p = { id: newId(db, "products"), ...data, createdAt: now, updatedAt: now };
+  const p = { id: newId(db, "products"), ...data, demoSource:"", createdAt: now, updatedAt: now };
   db.products.push(p);
   if (p.stock > 0) movement(db, p, p.stock, "initial", "Opening stock", now);
   return { product: p };
@@ -621,3 +621,14 @@ export function replayOp(db, op) {
   }
 }
 
+
+ // Archive only explicitly tagged starter products. Keep stock and history intact.
+ export function archiveDemoProducts(db,{skus=[]}) {
+   if(!Array.isArray(skus)||!skus.length||skus.length>200) throw new Error("Select 1–200 starter products.");
+   const wanted=new Set(skus.map(x=>String(x).toUpperCase()));
+   const products=db.products.filter(p=>wanted.has(String(p.sku).toUpperCase()) && /^catalog-v1:(grocery|oil|cosmetics|clothing|drone|computer|wholesale|refurbished|restaurant)$/.test(p.demoSource||""));
+   if(products.length!==wanted.size) throw new Error("Selection contains a non-demo or missing product.");
+   const now=new Date().toISOString();
+   for(const p of products){p.isActive=false;p.updatedAt=now;}
+   return {products};
+ }

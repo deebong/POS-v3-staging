@@ -8,7 +8,7 @@ import { isDirectUrl, directOperation } from "./direct-config.js";
 export function createSheetsAdapter({ url, key }) {
   async function call(action, payload = {}, { timeoutMs = 45000, retries = 1 } = {}) {
     const direct = isDirectUrl(url);
-    const needsId = /^(saveProduct|adjustStock|saveCustomer|saveSettings|voidSale|authSyncStaff|backupNow|uploadImage|returnsCreate|updateProductTax|deleteProduct|updateDelivery|auditAppend|importProducts|importBulk|createInvoiceShare|revokeInvoiceShares|backupRestore)$/.test(action) || (action === "loyaltyManage" && payload?.operation === "rate");
+    const needsId = /^(archiveDemoProducts|saveProduct|adjustStock|saveCustomer|saveSettings|voidSale|authSyncStaff|backupNow|uploadImage|returnsCreate|updateProductTax|deleteProduct|updateDelivery|auditAppend|importProducts|importBulk|createInvoiceShare|revokeInvoiceShares|backupRestore)$/.test(action) || (action === "loyaltyManage" && payload?.operation === "rate");
     const operation = direct && needsId && !payload.operationId ? await directOperation(action, payload) : null;
     let lastError = null;
 
@@ -122,6 +122,7 @@ export function createSheetsAdapter({ url, key }) {
     bootstrap: (opts) => call("bootstrap", opts || {}),
     procurementBootstrap: () => call("procurementBootstrap", {}, { timeoutMs: 30000, retries: 0 }),
     procurementSync: (arg) => call("procurementSync", arg, { timeoutMs: 30000, retries: 0 }),
+    archiveDemoProducts: (arg) => { if(isDirectUrl(url)) throw new Error("Starter catalog management requires the Apps Script backend."); return call("archiveDemoProducts",arg,{timeoutMs:60000,retries:0}); },
     saveProduct: (arg) => call("saveProduct", arg),
     updateProductTax: (arg) => call("updateProductTax",arg,{timeoutMs:60000,retries:0}),
     deleteProduct: (arg) => call("deleteProduct", arg),

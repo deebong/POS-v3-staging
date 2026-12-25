@@ -1655,3 +1655,6 @@ input[type="file"].input::file-selector-button { height: 34px; line-height: 1.2;
   .pro-panel { padding: 14px; }
   .pro-order { padding: 10px; }
 }
+
+/* Keep internal lookup codes below the product title. */
+.pcard .product-code{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;margin:2px 0 4px}

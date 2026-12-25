@@ -87,7 +87,7 @@ export function getAdapter() {
 export const currentStatus = () => (adapterNow && adapterNow.status ? adapterNow.status() : null);
 
 const METHODS = [
-  "bootstrap", "saveProduct", "updateProductTax", "deleteProduct", "adjustStock", "importProducts", "checkout", "updateDelivery", "voidSale", "restoreLocalReturn",
+  "bootstrap", "archiveDemoProducts", "saveProduct", "updateProductTax", "deleteProduct", "adjustStock", "importProducts", "checkout", "updateDelivery", "voidSale", "restoreLocalReturn",
   "getSale", "saveCustomer", "saveSettings", "ping", "sync", "exportData", "importData", "clearLog", "resetDemo", "startFresh",
   "restaurantManage", "importBulk", "uploadImage", "backupStatus", "backupSetup", "backupNow", "backupVerify", "backupRestore", "auditAppend", "installationStatus", "initialize", "startFresh",
 ];

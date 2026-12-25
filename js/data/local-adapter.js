@@ -52,6 +52,7 @@ export async function createLocalAdapter() {
     kind: "local",
     ping: async () => ({ spreadsheetName: "This PC", spreadsheetUrl: "" }),
     bootstrap: async (opts) => structuredClone(engine.bootstrap(db, opts || {})),
+    archiveDemoProducts: run(engine.archiveDemoProducts),
     saveProduct: run(engine.saveProduct),
     updateProductTax: run(engine.updateProductTax),
     deleteProduct: run(engine.deleteProduct),
