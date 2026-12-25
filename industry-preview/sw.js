@@ -6,7 +6,7 @@ const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
 const ASSETS = [
-  "showroom/index.html", "js/showroom-boot.js", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/cosmetics-catalog.js", "js/data/clothing-catalog.js", "js/data/computer-catalog.js", "js/data/wholesale-catalog.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
+  "showroom/index.html", "js/showroom-boot.js", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/cosmetics-catalog.js", "js/data/clothing-catalog.js", "js/data/computer-catalog.js", "js/data/wholesale-catalog.js", "js/data/restaurant-catalog.js", "js/data/oil-catalog.js", "js/data/drone-catalog.js", "js/data/grocery-catalog.js", "js/data/refurbished-catalog.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
   "js/kitchen-print.js", "css/kitchen-print.css",
   "js/pro-settings-editors.js", "css/pro-settings-editors.css",
   "js/restaurant-kitchen.js", "css/restaurant-kitchen.css",
