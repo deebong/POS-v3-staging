@@ -238,7 +238,19 @@ function visibleProducts() {
 function changed() {
   persist();
   renderCart();
-  renderGrid();
+  // Update cart badges in place so adding an item preserves the grid and scroll position.
+  const quantities = new Map(S.cart.map(l => [l.productId, l.qty]));
+  root?.querySelectorAll(".pcard").forEach(card => {
+    const qty = quantities.get(Number(card.dataset.id));
+    let badge = card.querySelector(".in-cart");
+    if (!qty) { badge?.remove(); return; }
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "in-cart";
+      card.prepend(badge);
+    }
+    badge.textContent = num(qty);
+  });
   renderTableBar();
 }
 
@@ -407,7 +419,7 @@ function renderCart() {
   if (focusLine) {
     const inp = $(`.cline[data-id="${focusLine}"] input[data-act="qty"]`, root);
     if (inp) {
-      inp.focus();
+      inp.focus({ preventScroll: true });
       inp.select();
     }
     focusLine = null;
