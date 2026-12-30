@@ -1,0 +1,8 @@
+/* Keep the available quantity visible inside every billing product card. */
+#posGrid .pcard{height:auto!important;min-height:280px!important;display:flex!important;flex-direction:column!important;gap:7px!important;overflow:hidden}
+#posGrid .pcard .pic{flex:0 0 100px!important;height:100px!important}
+#posGrid .pcard .nm{flex:0 0 auto!important}
+#posGrid .pcard .product-code{flex:0 0 auto!important}
+#posGrid .pcard .row{display:flex!important;flex:0 0 auto!important;justify-content:flex-start!important;align-items:center!important;margin:0!important;padding-top:8px!important;border-top:1px solid var(--border)}
+#posGrid .pcard .stk{display:inline-flex!important;flex:0 0 auto!important;align-self:flex-start!important;min-height:22px!important;margin:0!important;padding:4px 8px!important;white-space:normal!important}
+@media(max-width:600px){#posGrid .pcard{min-height:254px!important}#posGrid .pcard .pic{flex-basis:82px!important;height:82px!important}}
