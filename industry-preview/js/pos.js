@@ -397,10 +397,12 @@ function renderCart() {
     }
     <div class="sum-row"><span>${esc(state.settings.taxLabel)}</span><b>${money(calc.tax)}</b></div>
     <div class="sum-total"><span>Total</span><b>${money(calc.total)}</b></div>
-    <button class="btn btn-outline btn-block" id="btnQuote" ${!count || S.tableOrder ? "disabled" : ""}>Price quotation</button>
-    <button class="btn btn-primary btn-lg btn-block" id="btnPay" ${count ? "" : "disabled"}>
-      ${icon("card")} Charge ${money(calc.total)} <span class="kbd">F9</span>
-    </button>`;
+    <div class="cart-checkout-actions">
+      <button type="button" class="btn btn-outline cart-quote-btn" id="btnQuote" aria-label="Create price quotation" title="Create price quotation" ${!count || S.tableOrder ? "disabled" : ""}>${icon("receipt")}</button>
+      <button type="button" class="btn btn-primary btn-lg" id="btnPay" ${count ? "" : "disabled"}>
+        ${icon("card")} Charge ${money(calc.total)} <span class="kbd">F9</span>
+      </button>
+    </div>`;
 
   if (focusLine) {
     const inp = $(`.cline[data-id="${focusLine}"] input[data-act="qty"]`, root);
@@ -991,7 +993,7 @@ export async function mount(el) {
       S.discountOpen = false;
       changed();
     } else if (e.target.closest("#btnQuote")) {
-      openQuoteDraft({items:S.cart.map(l=>({id:l.productId,qty:l.qty})),discount:S.discount,customerName:S.customer.name});
+      openQuoteDraft({items:S.cart.map(l=>({productId:l.productId,qty:l.qty})),discount:S.discount,customerName:S.customer.name});
     } else if (e.target.closest("#btnPay")) {
       openPayment();
     }

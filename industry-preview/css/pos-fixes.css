@@ -23,3 +23,20 @@
   flex: 0 0 auto;
   margin-top: auto;
 }
+
+/* Keep quotation available beside checkout without reducing cart space. */
+.cart-checkout-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.cart-checkout-actions #btnPay {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cart-checkout-actions .cart-quote-btn {
+  flex: 0 0 48px;
+  width: 48px;
+  padding: 0;
+  border-radius: 14px;
+}
