@@ -1,3 +1,4 @@
+import { quoteDocument, printQuoteDocument } from "./quote-document.js";
 import { getConfig } from "./data/backend.js";
 import { isDirectUrl } from "./data/direct-config.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
@@ -18,7 +19,9 @@ async function request(operation, payload={}) {
   if(window.__MARVELS_SHOWROOM__) return showroomQuote(operation,payload,await backend.bootstrap());
   const {client}=api();
   if(!await ensureOnlineStaffAuth()) throw new Error("Sign in again to manage quotations.");
-  return client.request("quoteManage",{operation,...payload},{retries:0,timeoutMs:45000});
+  const data={operation,...payload};
+  if(operation==="create") data.items=payload.items.map(i=>({id:Number(i.productId),qty:Number(i.qty)}));
+  return client.request("quoteManage",data,{retries:0,timeoutMs:45000});
 }
 function shareUrl(url, t) {
   const page=new URL("./quote.html",location.href);
@@ -26,36 +29,9 @@ function shareUrl(url, t) {
   page.hash=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   return page.href;
 }
-function paper(q) {
-  const t=q.totals;
-  return `<div class="quote-paper" style="border:1px solid var(--border,#dce4e7);border-radius:12px;padding:18px;background:var(--surface,#fff)">
-    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b style="font-size:1.2em">${esc(q.storeName)}</b><div class="muted">Price quotation · ${esc(q.id)}</div></div>
-    <div class="muted">Valid until ${esc(new Date(q.expiresAt).toLocaleDateString())}</div></div>
-    <table class="table" style="margin:12px 0"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th></tr></thead><tbody>
-    ${q.items.map(i=>`<tr><td>${esc(i.name)}<div class="muted">${esc(i.sku)}</div></td><td>${Number(i.qty)}</td><td>${money(i.price)}</td></tr>`).join("")}</tbody></table>
-    <div>Subtotal <b>${money(t.subtotal)}</b></div><div>Discount <b>${money(t.discount)}</b></div>
-    <div>Tax <b>${money(t.tax)}</b></div><div style="font-size:1.15em">Estimated total <b>${money(t.total)}</b></div>
-    <p class="muted">Quotation only. No payment received or stock reserved. Final prices and availability are confirmed at billing.</p></div>`;
-}
+const paper=quoteDocument;
 function printPaper(q) {
-  document.querySelector('.quote-print-sheet')?.remove();
-  const sheet=document.createElement('section');
-  sheet.className='quote-print-sheet';
-  sheet.innerHTML=`<style>
-    .quote-print-sheet{display:none}
-    @media print {
-      body.quote-printing > :not(.quote-print-sheet){display:none!important}
-      body.quote-printing .quote-print-sheet{display:block!important;color:#172b35;background:white;font:14px system-ui;padding:16px}
-      .quote-print-sheet table{width:100%;border-collapse:collapse}
-      .quote-print-sheet th,.quote-print-sheet td{text-align:left;padding:9px;border-bottom:1px solid #ddd}
-      .quote-print-sheet .muted{color:#52636b;font-size:12px}
-    }
-  </style>${paper(q)}`;
-  document.body.appendChild(sheet);
-  document.body.classList.add('quote-printing');
-  const cleanup=()=>{document.body.classList.remove('quote-printing');sheet.remove();};
-  window.addEventListener('afterprint',cleanup,{once:true});
-  try { window.print(); } catch(e) { cleanup(); toast('Printing could not start. Please try again.','warn'); }
+  try { printQuoteDocument(q); } catch { toast("Printing could not start. Please try again.","warn"); }
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast("Quote link copied."); }

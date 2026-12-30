@@ -340,8 +340,8 @@ function renderGrid() {
         <div class="product-code" title="Internal SKU">${esc(p.sku)}</div>
         <div class="row">
           <div class="price">${money(p.price)}<small>/${esc(p.unit)}</small></div>
-          <div class="stk ${st}">${stk}</div>
-        </div>
+          </div>
+        <div class="stk ${st}" aria-label="Stock availability: ${esc(stk)}">${stk}</div>
       </button>`;
     })
     .join("");

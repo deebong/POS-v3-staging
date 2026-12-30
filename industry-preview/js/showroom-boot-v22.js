@@ -2,7 +2,6 @@
 (function () {
   'use strict';
   const labels={grocery:'Grocery',oil:'Oil mill',cosmetics:'Cosmetics',clothing:'Clothing',drone:'Drone shop',computer:'PC hardware',wholesale:'PC wholesale',refurbished:'Refurbished IT',restaurant:'Restaurant'};
-  const sourceUrls={grocery:'https://blinkit.com/prn/desi-tomato-by-deep-rooted-tamatar/prid/559186',oil:'https://urbanmills.in/products/groundnut-oil',cosmetics:'https://www.nykaa.com/nykaa-so-creme-creamy-matte-lipstick-day-dreaming/p/683155',clothing:'https://www2.hm.com/en_in/productpage.0544054003.html',drone:'https://robu.in/product-category/drone-parts/',computer:'https://mdcomputers.in',wholesale:'https://bestor.in/products/6-in-1-pc-accessories-combo',refurbished:'https://www.serverbasket.com/',restaurant:'https://www.district.in/dining/coimbatore/restaurants'};
   const allowed=Object.keys(labels);
   const industry=new URLSearchParams(location.search).get('industry') || 'grocery';
   if (!allowed.includes(industry)) return;
@@ -34,7 +33,6 @@
       const toolbar=document.createElement('div');toolbar.className='showroom-toolbar';toolbar.setAttribute('aria-label','Industry demo controls');
       const label=document.createElement('span');label.className='showroom-label';label.textContent='Demo · '+labels[industry];
       const all=document.createElement('a');all.className='btn btn-outline all-demos';all.href='./industry-preview/showcase.html';all.textContent='All demos';
-      const source=document.createElement('a');source.className='showroom-source';source.href=sourceUrls[industry];source.target='_blank';source.rel='noopener noreferrer';source.textContent='Reference site';source.title='Open the public industry product reference';
       const workbook=document.createElement('button');workbook.type='button';workbook.className='btn btn-outline demo-workbook';workbook.textContent='Demo sheets';workbook.setAttribute('aria-label','Download demo sheets');
       workbook.onclick=async()=>{try{const {backend}=await import('../js/data/backend.js');const {local}=await backend.exportData();const {downloadDemoSheets}=await import('../js/showroom-sheets.js');downloadDemoSheets(local,industry);}catch(e){label.textContent='Demo export failed';}};
       const reset=document.createElement('button');reset.type='button';reset.className='btn btn-outline demo-reset';reset.textContent='Reset demo';reset.title='Restore this industry demo on this browser. Live stores and Google Sheets are not changed.';reset.setAttribute('aria-label','Reset this industry demo');
@@ -47,7 +45,7 @@
         confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();nativeSession.removeItem(key);location.assign(location.pathname+'?industry='+encodeURIComponent(industry)+'#/dashboard');}catch(e){note.textContent='Reset failed. Your demo data was not cleared.';confirm.disabled=false;}};
         toolbar.append(note,confirm,cancel);
       };
-      toolbar.append(label,source,all,workbook,reset);
+      toolbar.append(label,all,workbook,reset);
       const sync=host.querySelector('#syncPill');
       if(sync)host.insertBefore(toolbar,sync);else host.append(toolbar);
     });

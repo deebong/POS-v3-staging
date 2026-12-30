@@ -1,24 +1,32 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Price quotation</title>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Price quotation</title>
+<link rel="stylesheet" href="./css/quote-document.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1f6f5;color:#17332f;font:16px system-ui,sans-serif}
-main{max-width:850px;margin:32px auto;padding:22px;background:white;border:1px solid #d8e6e2;border-radius:18px;box-shadow:0 12px 36px #17332f0d}
-h1,h2,p{margin:0 0 12px}.muted{color:#526861;font-size:.9rem}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:12px 5px;border-bottom:1px solid #dce7e4}
-input,textarea,button{font:inherit;border:1px solid #bacdc6;border-radius:9px;padding:10px}input,textarea{width:100%}input[type=number]{width:90px}
-button{cursor:pointer;background:#087c61;color:white;font-weight:650}button:disabled{opacity:.55;cursor:default}
-label{display:grid;gap:6px;margin:12px 0}.total{display:flex;justify-content:space-between;padding:8px 0}.actions{display:flex;gap:10px;flex-wrap:wrap}
-@media(max-width:600px){main{margin:10px;padding:14px}th,td{font-size:.88rem}input[type=number]{width:70px}}
-@media print{button,#customerFields,.actions{display:none}body,main{background:white;box-shadow:none;border:0;margin:0}}
-</style></head><body><main><p class="muted">Marvels POS · Price quotation</p><h1 id="title">Loading quotation.</h1>
-<p id="status" role="status" class="muted"></p><section id="content" hidden>
-<p id="meta" class="muted"></p><form id="quoteForm"><table><thead><tr><th>Item</th><th>Rate</th><th>Quantity</th></tr></thead><tbody id="lines"></tbody></table>
-<div id="totals"></div><p class="muted">Prices are quoted estimates. The store confirms availability and final prices before billing.</p>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f4;color:#172b36;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:32px auto;padding:0 14px}.public-quote{box-shadow:0 12px 35px #172b3610}
+h1,p{margin:0 0 10px}.public-quote h1{font-size:clamp(23px,4vw,32px);line-height:1.2}
+.muted{color:#526570;font-size:13px}.public-quote input,.public-quote textarea,.public-quote button{font:inherit;border:1px solid #bccdd1;border-radius:8px;padding:9px 12px}
+.public-quote input,.public-quote textarea{width:100%;background:white;color:#172b36}
+.public-quote input[type=number]{width:78px;padding:6px 8px}
+.public-quote button{cursor:pointer;background:#176e63;color:white;font-weight:650}
+.public-quote button:disabled{opacity:.55;cursor:default}
+.public-quote #print{background:white;color:#176e63}
+.public-quote label{display:grid;gap:5px;margin:12px 0;font-size:13px;font-weight:600}
+.public-quote .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.public-quote .total{display:flex;justify-content:space-between;padding:6px 9px}
+.public-quote .total:last-child{background:#e7f3ef;border-radius:8px;font-size:17px;color:#125d50;padding:12px 9px}
+.public-quote .qd-table-wrap{overflow-x:auto}.public-quote .qd-head{margin-bottom:14px}
+.public-quote #customerFields{border-top:1px solid #dce5e8;margin-top:16px;padding-top:8px}
+@media(max-width:520px){main{margin:12px auto;padding:0 8px}.public-quote .actions button{flex:1}}
+</style></head><body><main><article class="qd-paper public-quote">
+<header class="qd-head"><div><div class="qd-kicker">PRICE QUOTATION</div><h1 id="title">Loading quotation.</h1><div id="storeDetails" class="qd-detail"></div></div>
+<div class="qd-ref"><span>Quotation details</span><strong id="meta"></strong></div></header>
+<p id="status" role="status" class="muted"></p>
+<section id="content" hidden><form id="quoteForm"><div class="qd-table-wrap"><table><thead><tr><th>Description</th><th class="qd-num">Rate</th><th class="qd-num">Quantity</th></tr></thead><tbody id="lines"></tbody></table></div>
+<div id="totals" class="qd-totals"></div><p class="muted">Quotation only. No payment is taken or stock reserved. Final prices and availability are confirmed at billing.</p>
 <div id="customerFields"><label>Your name (optional)<input id="name" maxlength="80"></label>
-<label>Phone (optional)<input id="phone" type="tel" maxlength="24"></label>
-<label>Message to store (optional)<textarea id="note" maxlength="300" rows="2"></textarea></label></div>
+<label>Phone (optional)<input id="phone" type="tel" maxlength="24"></label><label>Message to store (optional)<textarea id="note" maxlength="300" rows="2"></textarea></label></div>
 <div class="actions"><button id="send" type="submit">Send selection to store</button><button id="print" type="button">Print / save PDF</button></div>
-<p id="actionStatus" role="status" aria-live="polite" class="muted"></p>
-</form></section></main><script type="module" src="./js/quote-public.js"></script></body></html>
-
-
+<p id="actionStatus" role="status" aria-live="polite" class="muted"></p></form></section>
+</article></main><script type="module" src="./js/quote-public.js"></script></body></html>

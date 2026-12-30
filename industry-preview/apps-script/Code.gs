@@ -3486,7 +3486,7 @@ function quoteTotals_(lines, discountType, discountValue) {
 function quotePublic_(q) {
   var d=quoteData_(q);
   var items=d.response?d.response.items:d.items;
-  return {id:q.id,storeName:d.storeName,currency:d.currency||'INR',expiresAt:q.expiresAt,status:q.status,
+  return {id:q.id,storeName:d.storeName,storeDetails:d.storeDetails||{},customerName:d.customerName||'',createdAt:q.createdAt,currency:d.currency||'INR',expiresAt:q.expiresAt,status:q.status,
     items:items,discountType:d.discountType,discountValue:d.discountValue,totals:quoteTotals_(items,d.discountType,d.discountValue)};
 }
 function quoteManage_(r) {
@@ -3496,7 +3496,7 @@ function quoteManage_(r) {
     if(r.operation==='list') return {quotes:readTable_('PriceQuotes').slice(-100).reverse().map(function(q){
       var d=quoteData_(q);
       return {id:q.id,status:q.status,createdAt:q.createdAt,expiresAt:q.expiresAt,customerName:d.customerName||'',
-        storeName:d.storeName,items:d.items,discountType:d.discountType,discountValue:d.discountValue,response:d.response||null,
+        storeName:d.storeName,storeDetails:d.storeDetails||{},createdAt:q.createdAt,currency:d.currency||'INR',items:d.items,discountType:d.discountType,discountValue:d.discountValue,response:d.response||null,
         responseTotals:d.response?quoteTotals_(d.response.items,d.discountType,d.discountValue):null,
         totals:quoteTotals_(d.items,d.discountType,d.discountValue)};
     })};
@@ -3516,7 +3516,7 @@ function quoteManage_(r) {
       if(!isFinite(dv)||dv<0||(dt==='percent'&&dv>100)) throw new Error('Invalid discount.');
       if(dt!=='none' && dv>0) authRequireRole_(r,'manager');
       var now=new Date(), id='QT-'+Utilities.getUuid(), settings=settingsMap_();
-      var data={storeName:str_(settings.storeName,80)||'Marvels POS',currency:/^[A-Z]{3}$/.test(settings.currency||'')?settings.currency:'INR',customerName:str_(r.customerName,80),
+      var data={storeName:str_(settings.storeName,80)||'Marvels POS',storeDetails:{address:str_(settings.address,250),phone:str_(settings.phone,40),taxId:str_(settings.taxId,32)},currency:/^[A-Z]{3}$/.test(settings.currency||'')?settings.currency:'INR',customerName:str_(r.customerName,80),
         items:items,discountType:dt,discountValue:dv};
       var q={id:id,tokenHash:hash,status:'open',createdAt:now.toISOString(),
         expiresAt:new Date(now.getTime()+15*86400000).toISOString(),data:JSON.stringify(data)};

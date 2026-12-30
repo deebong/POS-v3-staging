@@ -88,3 +88,7 @@
 }
 .product-grid .pcard .stk.low { background: #fff2d5; color: #885400; }
 .product-grid .pcard .stk.out { background: #fce8e6; color: #a33229; }
+
+/* Stock stays on its own line so long prices cannot hide availability. */
+.product-grid .pcard .row{border-top:1px solid var(--border);padding-top:8px;justify-content:flex-start}
+.product-grid .pcard .stk{align-self:flex-start;max-width:100%;white-space:normal;min-height:22px;margin-top:0}

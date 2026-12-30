@@ -1,0 +1,38 @@
+/* Shared quotation document. All rules are scoped to avoid changing POS tables. */
+.qd-paper{box-sizing:border-box;background:#fff;color:#172b36;border:1px solid #d7e1e5;border-radius:12px;padding:clamp(16px,3vw,30px);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.qd-paper *{box-sizing:border-box}
+.qd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;border-bottom:2px solid #176e63;padding-bottom:20px}
+.qd-kicker{font-size:10px;font-weight:750;letter-spacing:.16em;color:#176e63}
+.qd-head h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:5px 0 0;color:#172b36}
+.qd-detail{font-size:12px;color:#526570;margin-top:3px;white-space:pre-line}
+.qd-ref{text-align:right;display:grid;gap:4px;min-width:0}
+.qd-ref span,.qd-meta span{font-size:11px;color:#526570;font-weight:600}
+.qd-ref strong,.qd-meta strong{font-size:13px;font-weight:650}
+.qd-meta{display:flex;gap:16px 30px;flex-wrap:wrap;padding:18px 0}
+.qd-meta>div{display:grid;gap:3px}
+.qd-table-wrap{overflow-x:auto}
+.qd-paper table{width:100%;border-collapse:collapse;margin:0;font-size:13px}
+.qd-paper th{background:#eaf2f1;color:#30534f;font-size:11px;letter-spacing:.035em;font-weight:700}
+.qd-paper th,.qd-paper td{padding:10px 8px;border-bottom:1px solid #dce5e8;text-align:left;vertical-align:top}
+.qd-paper td small{display:block;color:#526570;font-size:11px;font-weight:500}
+.qd-paper .qd-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qd-number{color:#526570}
+.qd-totals{width:min(100%,320px);margin:18px 0 0 auto;display:grid;gap:0}
+.qd-totals>div{display:flex;justify-content:space-between;gap:12px;padding:6px 9px;font-variant-numeric:tabular-nums}
+.qd-totals span{color:#526570}
+.qd-totals .qd-grand{margin-top:7px;padding:12px 10px;background:#e7f3ef;border-radius:8px;font-size:16px;border-top:1px solid #a8ccc2}
+.qd-grand span,.qd-grand b{color:#125d50;font-weight:750}
+.qd-paper footer{margin-top:22px;padding-top:13px;border-top:1px solid #dce5e8;font-size:11px;color:#526570}
+.quote-print-sheet{display:none}
+@media(max-width:520px){.qd-head{flex-direction:column;gap:10px}.qd-ref{text-align:left}.qd-paper th,.qd-paper td{padding:8px 5px}.qd-paper{font-size:13px}}
+@media print{
+  body.quote-printing>*:not(.quote-print-sheet){display:none!important}
+  body.quote-printing .quote-print-sheet{display:block!important;background:white;color:#172b36}
+  .quote-print-sheet .qd-paper{border:0;border-radius:0;padding:0}
+  .qd-paper .qd-table-wrap{overflow:visible}
+  .qd-paper tr{break-inside:avoid}
+  .qd-paper thead{display:table-header-group}
+  .qd-totals,.qd-paper footer{break-inside:avoid}
+  .qd-paper *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  @page{size:A4;margin:14mm}
+}
