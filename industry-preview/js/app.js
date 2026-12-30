@@ -4,7 +4,7 @@ import { initFolderBackup } from "./data/folder-backup.js";
 import * as dashboard from "./dashboard.js";
 import * as inventory from "./inventory.js";
 import * as labels from "./labels.js";
-import * as pos from "./pos.js";
+import * as pos from "./pos.js?v=quote23";
 import * as restaurant from "./restaurant-ui.js";
 import * as kitchen from "./restaurant-kitchen.js";
 import * as reservations from "./restaurant-reservations.js";
