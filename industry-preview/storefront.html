@@ -181,7 +181,12 @@ function storefrontGroups(items){
   const labels=g.items.map(x=>x.label.toLocaleLowerCase());
   if(g.items.length<2||new Set(labels).size!==labels.length){
    for(const x of g.items)singles.push({key:"sku:"+x.p.id,name:x.p.name,items:[{p:x.p,label:""}]});
-  }else singles.push(g);
+  }else{
+   const measure=s=>{const m=String(s).trim().match(/^(\d+(?:\.\d+)?)\s*(mg|g|kg|ml|l|pcs?|pieces?)$/i);if(!m)return null;const u=m[2].toLowerCase(),f={mg:.001,g:1,kg:1000,ml:1,l:1000,pc:1,pcs:1,piece:1,pieces:1};return {value:Number(m[1])*f[u],kind:['mg','g','kg'].includes(u)?'weight':['ml','l'].includes(u)?'volume':'count'};};
+   const sizes=g.items.map(x=>measure(x.label));
+   if(sizes.every(Boolean)&&sizes.every(x=>x.kind===sizes[0].kind))g.items.sort((a,b)=>measure(a.label).value-measure(b.label).value);
+   singles.push(g);
+  }
  }
  return singles;
 }
@@ -189,7 +194,7 @@ function renderStoreCard(group){
  const card=el('article',null,'card'), photo=el('div',null,'photo'), title=el('h3',group.name);
  const details=el('div',null,'product-details'), price=el('b','','product-price'), stock=el('span','','product-stock');
  details.append(price,stock);
- let selected=group.items.find(x=>String(x.p.id)===variantSelections.get(group.key))||group.items.find(x=>x.p.stock>0&&x.p.imageUrl)||group.items.find(x=>x.p.stock>0)||group.items[0];
+ let selected=group.items.find(x=>String(x.p.id)===variantSelections.get(group.key))||group.items.find(x=>x.p.stock>0)||group.items[0];
  const add=button('Add to cart',()=>change(selected.p.id,(cart.get(selected.p.id)||0)+1),'primary');
  const choice=group.items.length>1?el('label',null,'variant-choice'):null;
  let select=null;
