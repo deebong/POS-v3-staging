@@ -17,9 +17,16 @@
 @media(max-width:600px){#posGrid .pcard .product-availability{justify-content:flex-start}}
 
 .demo-shop-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
-.showroom-shop,.showroom-shop{display:grid;gap:12px}
+.showroom-shop{display:grid;gap:12px}
 .showroom-shop label{display:grid;gap:6px;font-weight:600}
 .demo-shop-choices{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px}
 .demo-shop-choices label{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);font-weight:400}
 .demo-shop-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;max-height:48vh;overflow:auto}
 .demo-shop-products>div{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px}
+
+#posGrid .pcard .product-availability .stk{background:#e5f5ed;color:#17623f;font-weight:650}
+#posGrid .pcard .product-availability .stk.low{background:#fff2d8;color:#885000}
+#posGrid .pcard .product-availability .stk.out{background:#fce7e7;color:#9b2929}
+[data-theme="dark"] #posGrid .pcard .product-availability .stk{background:#193b30;color:#b8eed3}
+[data-theme="dark"] #posGrid .pcard .product-availability .stk.low{background:#483517;color:#ffda91}
+[data-theme="dark"] #posGrid .pcard .product-availability .stk.out{background:#4a2426;color:#ffc7c7}
