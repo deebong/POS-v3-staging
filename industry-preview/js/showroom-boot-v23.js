@@ -47,7 +47,7 @@
         toolbar.append(note,confirm,cancel);
       };
       const goLive=document.createElement('button');goLive.type='button';goLive.className='btn btn-outline';goLive.textContent='Go Live';
-      goLive.onclick=()=>import('./showroom-storefront.js?v=export31c').then(m=>m.openShowroomStorefront()).catch(()=>{label.textContent='Store preview could not load';});
+      goLive.onclick=()=>import('./showroom-storefront.js?v=export31d').then(m=>m.openShowroomStorefront()).catch(()=>{label.textContent='Store preview could not load';});
       toolbar.append(label,all,goLive,workbook,reset);
       const sync=host.querySelector('#syncPill');
       if(sync)host.insertBefore(toolbar,sync);else host.append(toolbar);
