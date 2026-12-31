@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const labels={grocery:'Grocery',oil:'Oil mill',cosmetics:'Cosmetics',clothing:'Clothing',drone:'Drone shop',computer:'PC hardware',wholesale:'PC wholesale',refurbished:'Refurbished IT',restaurant:'Restaurant'};
+  labels.dailymart='DailyMart'; labels.villagefresh='VillageFresh';
   const allowed=Object.keys(labels);
   const industry=new URLSearchParams(location.search).get('industry') || 'grocery';
   if (!allowed.includes(industry)) return;
@@ -45,7 +46,9 @@
         confirm.onclick=async()=>{confirm.disabled=true;try{const {idb}=await import('../js/data/idb.js');await idb.clear();window.localStorage.clear();window.sessionStorage.clear();nativeSession.removeItem(key);location.assign(location.pathname+'?industry='+encodeURIComponent(industry)+'#/dashboard');}catch(e){note.textContent='Reset failed. Your demo data was not cleared.';confirm.disabled=false;}};
         toolbar.append(note,confirm,cancel);
       };
-      toolbar.append(label,all,workbook,reset);
+      const goLive=document.createElement('button');goLive.type='button';goLive.className='btn btn-outline';goLive.textContent='Go Live preview';
+      goLive.onclick=()=>import('./showroom-storefront.js').then(m=>m.openShowroomStorefront()).catch(()=>{label.textContent='Store preview could not load';});
+      toolbar.append(label,all,goLive,workbook,reset);
       const sync=host.querySelector('#syncPill');
       if(sync)host.insertBefore(toolbar,sync);else host.append(toolbar);
     });
