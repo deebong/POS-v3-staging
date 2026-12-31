@@ -10,6 +10,7 @@ import { groceryCatalog } from './grocery-catalog.js';
 import { refurbishedCatalog } from './refurbished-catalog.js';
 import { saveCustomer } from './engine.js';
 import { seedShowroomRestaurant } from './showroom-restaurant.js';
+import { clientShowrooms } from './client-showrooms.js';
 
 // Reference imagery is loaded from the named public product pages. Demo stock,
 // history and selling prices remain fictional and are never a live store feed.
@@ -113,8 +114,13 @@ const variants = {
 // Only explicitly matched product photos are attached below. Variants without their
 // own verified product photo intentionally keep the POS fallback instead of inheriting
 // a visually unrelated image from another item.
+for (const [id, demo] of Object.entries(clientShowrooms)) {
+  catalogues[id]={name:demo.name,rows:demo.rows}; brands[id]=demo.brand;
+  palettes[id]=demo.accent; source[id]={name:'Illustrative client catalog',url:''};
+}
 for (const catalog of Object.values(catalogues)) {
   const industry=Object.keys(catalogues).find(id=>catalogues[id]===catalog);
+  if (clientShowrooms[industry]) continue;
   const photographed = {cosmetics:cosmeticsCatalog, clothing:clothingCatalog, computer:computerCatalog, wholesale:wholesaleCatalog, restaurant:restaurantCatalog, oil:oilCatalog, drone:droneCatalog, grocery:groceryCatalog, refurbished:refurbishedCatalog}[industry];
   if (photographed?.length>=100) { catalog.rows=photographed; continue; }
   const baseRows=catalog.rows.slice();
