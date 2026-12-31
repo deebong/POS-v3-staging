@@ -1,15 +1,35 @@
-import { quoteDocument, printQuoteDocument, quoteText, downloadQuoteDoc } from "./quote-document.js?v=export31";
+import { quoteDocument, printQuoteDocument, quoteText, downloadQuoteDoc } from "./quote-document.js?v=quote32";
 import { state } from "./store.js";
-import { bindDigits } from "./digits.js";
+import { bindDigits } from "./digits.js?v=quote32";
 import { getConfig } from "./data/backend.js";
 import { isDirectUrl } from "./data/direct-config.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { ensureOnlineStaffAuth } from "./staff.js";
 import { backend } from "./data/backend.js";
-import { showroomQuote } from "./data/showroom-quotes.js?v=export31";
+import { showroomQuote } from "./data/showroom-quotes.js?v=quote32";
 import { esc, money, openModal, toast, confirmDialog } from "./ui.js";
 
 const token = () => "qt-" + Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,"0")).join("");
+function styleQuoteModal(m) {
+  if (!document.getElementById("quote-modal-style")) {
+    const style=document.createElement("style");style.id="quote-modal-style";
+    style.textContent=`
+      .quote-modal .quote-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+      .quote-modal .quote-form label{display:grid;gap:7px;font-size:13px;font-weight:650;color:var(--text-2)}
+      .quote-modal .quote-form .wide{grid-column:1/-1}
+      .quote-modal .quote-form .input,.quote-modal .quote-form .select{width:100%;min-width:0;box-sizing:border-box}
+      .quote-modal .quote-form textarea{min-height:76px;resize:vertical}
+      .quote-modal .quote-form p{margin:0;line-height:1.5}
+      .quote-modal .modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+      .quote-modal .quote-share-actions{display:flex;flex:1 1 420px;gap:8px;flex-wrap:wrap;align-items:center}
+      .quote-modal .quote-share-actions .btn{white-space:nowrap}
+      .quote-modal .quote-done{margin-left:auto}
+      @media(max-width:560px){.quote-modal .quote-form{grid-template-columns:1fr;gap:13px}
+      .quote-modal .quote-share-actions{flex-basis:100%}.quote-modal .quote-share-actions .btn{flex:1 1 42%}}
+    `;document.head.appendChild(style);
+  }
+  m.el.querySelector(".modal").classList.add("quote-modal");
+}
 function api() {
   if(window.__MARVELS_SHOWROOM__) return {url:""};
   const cfg=getConfig();
@@ -18,11 +38,11 @@ function api() {
   return {client:createSheetsAdapter(cfg),url:cfg.url};
 }
 async function request(operation, payload={}) {
-  if(window.__MARVELS_SHOWROOM__) return showroomQuote(operation,payload,await backend.bootstrap());
+  const data={operation,...payload};
+  if(operation==="create") data.items=payload.items.map(i=>({id:Number(i.productId??i.id),qty:Number(i.qty)}));
+  if(window.__MARVELS_SHOWROOM__) return showroomQuote(operation,data,await backend.bootstrap());
   const {client}=api();
   if(!await ensureOnlineStaffAuth()) throw new Error("Sign in again to manage quotations.");
-  const data={operation,...payload};
-  if(operation==="create") data.items=payload.items.map(i=>({id:Number(i.productId),qty:Number(i.qty)}));
   return client.request("quoteManage",data,{retries:0,timeoutMs:45000});
 }
 function shareUrl(url, t) {
@@ -46,11 +66,12 @@ export function openQuoteDraft({items,discount,customerName,customerPhone,custom
   const supplyField=String(state.settings.taxLabel).toUpperCase()==="GST"
     ? '<label>GST supply type<select class="select" data-supply><option value="">Unclassified</option><option value="intra">Intra-state (CGST + SGST)</option><option value="inter">Inter-state (IGST)</option></select></label>' : "";
   const m=openModal({title:"Create price quotation",sub:"No payment or stock movement is recorded.",size:"lg",
-    body:`<label>Customer name (optional)<input class="input" data-name maxlength="80" value="${esc(customerName||"")}"></label>
+    body:`<div class="quote-form"><label>Customer name (optional)<input class="input" data-name maxlength="80" value="${esc(customerName||"")}"></label>
     <label>Customer phone (optional)<input class="input" data-phone inputmode="numeric" maxlength="15" value="${esc(String(customerPhone||"").replace(/\D/g,"").slice(0,15))}"></label>
-    <label>Customer address (optional)<textarea class="input" data-address maxlength="300">${esc(customerAddress||"")}</textarea></label>
-    ${supplyField}<p class="muted">Current prices and taxes are confirmed when the quote is created. Quotes expire after 15 days.</p>`,
+    <label class="wide">Customer address (optional)<textarea class="input" data-address maxlength="300">${esc(customerAddress||"")}</textarea></label>
+    <div class="wide">${supplyField}</div><p class="muted wide">Current prices and taxes are confirmed when the quote is created. Quotes expire after 15 days.</p></div>`,
     footer:'<button class="btn btn-outline" data-cancel>Cancel</button><button class="btn btn-primary" data-create>Create quote</button>'});
+  styleQuoteModal(m);
   const t=token(), b=m.$("[data-create]");
   bindDigits(m.$("[data-phone]"),()=>{});
   if(supplyField) m.$("[data-supply]").value=state.settings.gstSupplyDefault||"";
@@ -66,7 +87,7 @@ export function openQuoteDraft({items,discount,customerName,customerPhone,custom
         storeDetails:r.quote.storeDetails||{address:state.settings.address,phone:state.settings.phone,taxId:state.settings.taxId}};
       const link=window.__MARVELS_SHOWROOM__?"":shareUrl(cfg.url,t);
       m.body.innerHTML=paper(q)+(link?`<label>Customer link<input class="input" readonly data-link value="${esc(link)}"></label>`:"");
-      m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-outline" data-doc>Download DOC</button><button class="btn btn-outline" data-wa>WhatsApp</button><button class="btn btn-outline" data-tg>Telegram</button><button class="btn btn-outline" data-email>Email</button><button class="btn btn-outline" data-text>Copy text</button><button class="btn btn-primary" data-close>Done</button>';
+      m.foot.innerHTML='<div class="quote-share-actions"><button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-outline" data-doc>Download DOC</button><button class="btn btn-outline" data-wa>WhatsApp</button><button class="btn btn-outline" data-tg>Telegram</button><button class="btn btn-outline" data-email>Email</button><button class="btn btn-outline" data-text>Copy text</button></div><button class="btn btn-primary quote-done" data-close>Done</button>';
       m.$("[data-print]").onclick=()=>printPaper(q);
       m.$("[data-doc]").onclick=()=>downloadQuoteDoc(q);
       const text=()=>quoteText(q)+(link?String.fromCharCode(10)+link:"");
@@ -116,6 +137,7 @@ export async function openQuoteList(loadCart) {
   }
   await draw();
 }
+
 
 
 

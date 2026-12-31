@@ -1,4 +1,4 @@
-import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js?v=export31d";
+import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js?v=quote32";
 import { getConfig } from "./data/backend.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { state, lookupInvoice } from "./store.js";
@@ -10,12 +10,12 @@ export function mountStorefront(root) {
   const box=root.querySelector("#storefrontPanel");
   if (!box) return;
   if (globalThis.__MARVELS_SHOWROOM__) {
-    import('./showroom-storefront.js?v=export31d').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
+    import('./showroom-storefront.js?v=quote32').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
     return;
   }
   const cfg=getConfig();
-  if (!cfg.url || cfg.mode==="local" || !versionAtLeast(state.meta.scriptVersion,"3.4.0")) {
-    box.textContent="Connect Google Sheets and deploy Code.gs 3.4.0 to manage the online store.";
+  if (!cfg.url || cfg.mode==="local" || !versionAtLeast(state.meta.scriptVersion,"3.5.3")) {
+    box.textContent="Connect Google Sheets and deploy Code.gs 3.5.3 to manage the online store.";
     return;
   }
   const api=createSheetsAdapter(cfg);
@@ -27,6 +27,8 @@ export function mountStorefront(root) {
   const render=()=>{
     const c=current.config;
     box.innerHTML=`<form id="shopConfig" class="pro-store-form"><label>Store name<input class="input" name="name" maxlength="80" required value="${esc(c.name)}"></label>
+      <label>Public WhatsApp number (optional)<input class="input" name="whatsappNumber" type="tel" inputmode="numeric" pattern="[0-9]{8,15}" maxlength="15" value="${esc(c.whatsappNumber||"")}" placeholder="Country code and number"></label>
+      <p class="muted">Customers can see this number and use it to share a saved order through WhatsApp.</p>
       <label><input type="checkbox" name="enabled" ${c.enabled?"checked":""}> Publish online store</label>
       <label><input type="checkbox" name="all" ${c.all?"checked":""}> Include all active products</label>
       <details id="productPicker" class="pro-picker"><summary>Select products <span id="selectionCount"></span></summary>
@@ -44,6 +46,7 @@ export function mountStorefront(root) {
       <h4>Online order requests</h4><button class="btn btn-outline" id="refreshShop">Refresh orders</button>
       <div class="pro-orders">${current.orders.map(o=>`<div class="pro-order"><b>${esc(o.id)} · ${esc(o.status)}</b>
        <p>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}</p>
+       ${o.email?`<p class="muted">${esc(o.email)}${o.marketingConsent?" · Offers opted in":""}</p>`:""}
        ${o.customerId?`<p class="muted">Verified customer linked · ${esc(o.customerId)}</p>`:"<p class=\"muted\">Guest order</p>"}
        ${o.invoiceNo?`<p>Invoice: ${esc(o.invoiceNo)}</p><button type="button" class="btn btn-outline" data-share-invoice="${esc(o.invoiceNo)}">Share receipt on WhatsApp</button>`:o.customerId?`<div style="display:flex;gap:8px"><input class="input" data-invoice="${esc(o.id)}" placeholder="Completed invoice number"><button type="button" data-link="${esc(o.id)}" class="btn btn-outline">Link invoice</button></div>`:""}
        <p>${o.items.map(i=>esc(i.name)+" × "+Number(i.qty)).join(", ")} · ${money(o.total)}</p>
@@ -96,7 +99,7 @@ export function mountStorefront(root) {
     syncMode();drawProducts();
     form.onsubmit=async e=>{
       e.preventDefault(); const f=new FormData(e.target);
-      try {await load({operation:"config",config:{name:f.get("name"),enabled:f.has("enabled"),all:f.has("all"),ids:[...selected]}});toast("Online store settings saved.","success");}
+      try {await load({operation:"config",config:{name:f.get("name"),whatsappNumber:f.get("whatsappNumber"),enabled:f.has("enabled"),all:f.has("all"),ids:[...selected]}});toast("Online store settings saved.","success");}
       catch(err){toast(err.message,"error");}
     };
     box.querySelector("#refreshShop").onclick=()=>load().catch(err=>toast(err.message,"error"));
@@ -105,7 +108,7 @@ export function mountStorefront(root) {
     design.onchange=()=>{try{localStorage.setItem("storefront.design",design.value);}catch{}};
     async function storefrontHtml(){
       if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.url))throw Error("Invalid Apps Script URL.");
-      const res=await fetch(new URL("../../storefront-v31.html",import.meta.url));
+      const res=await fetch(new URL("../storefront.html",import.meta.url));
       if(!res.ok)throw Error("Could not load storefront template.");
       return applyStoreTheme((await res.text()).replace("__POS_ENDPOINT__",cfg.url),design.value);
     }
@@ -179,4 +182,5 @@ export function mountWhatsAppPanel(root) {
   box.textContent="Loading WhatsApp receipt queue…";
   load().catch(e=>{box.textContent=e.message;});
 }
+
 

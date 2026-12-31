@@ -3,6 +3,7 @@ import { invoiceDateTime } from "./data/logic.js";
 import { dashboardData } from "./analytics.js";
 import { mediaHtml } from "./media.js";
 import { getConfig } from "./data/backend.js";
+import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { openProductForm, openStockModal } from "./inventory.js";
 import { openInvoiceById } from "./sales.js";
 import { state } from "./store.js";
@@ -101,6 +102,8 @@ export async function mount(el) {
 
   el.innerHTML = `
   <div class="view-enter dashboard-layout">
+    ${can("settings")?`<div class="card card-pad online-orders-summary" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>Online requests</h3><p class="muted" data-online-summary>Review website orders and quotation requests in PRO features.</p></div><a class="btn btn-outline" href="#/settings" data-open-online>Open online orders</a></div>`:""}
+
     <div class="page-head">
       <div><h2>${greeting()}, ${esc(staffName)} 👋</h2><p>Here's how ${esc(state.settings.storeName)} is doing today.</p></div>
       <div class="actions">
@@ -185,6 +188,16 @@ export async function mount(el) {
     </div>
   </div>`;
   hydrateIcons(el);
+  const onlineLink=el.querySelector("[data-open-online]");
+  if(onlineLink) {
+    onlineLink.addEventListener("click",()=>{try{localStorage.setItem("marvels-pos-settings-category","pro");sessionStorage.setItem("marvels.openOnlineOrders","1");}catch{}});
+    const cfg=getConfig(),label=el.querySelector("[data-online-summary]");
+    if(cfg.url && cfg.mode!=="local" && !globalThis.__MARVELS_SHOWROOM__) {
+      createSheetsAdapter(cfg).shopManage({operation:"summary"}).then(s=>{
+        if(label.isConnected)label.textContent=s.enabled?`${s.pending} pending orders · ${s.quotes} quote requests`:"Online store is not published.";
+      }).catch(()=>{if(label.isConnected)label.textContent="Online request counts are unavailable. Check the store connection.";});
+    }
+  }
 
   const hide = $("#hideTip", el);
   if (hide) hide.onclick = () => { localStorage.setItem("pos.hideLocalTip", "1"); $("#localTip", el).remove(); };

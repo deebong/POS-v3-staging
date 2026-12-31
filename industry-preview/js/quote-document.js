@@ -2,6 +2,7 @@
 const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(n,currency="INR")=>{try{return new Intl.NumberFormat("en-IN",{style:"currency",currency,maximumFractionDigits:2}).format(Number(n)||0);}catch{return String(Number(n)||0);}};
 const date=v=>{const d=new Date(v);return v&&!isNaN(d)?d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"";};
+const issued=v=>{const d=new Date(v);return v&&!isNaN(d)?d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true,timeZoneName:"short"}):"";};
 export function amountWords(value){
   const n=Math.round(Number(value)*100);if(!Number.isSafeInteger(n)||n<0||n>99999999999)return "";
   const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
@@ -52,7 +53,7 @@ export function quoteDocument(q){
     <div><div class="mq-muted">Quotation no.</div><b>${e(q.id)}</b></div></header>
     <section class="mq-meta"><div><span>Prepared for</span><b>${e(q.customerName||"Customer")}</b>
     ${q.customerPhone?`<small>${e(q.customerPhone)}</small>`:""}${q.customerAddress?`<small>${e(q.customerAddress)}</small>`:""}</div>
-    <div><span>Issued</span><b>${e(date(q.createdAt))}</b></div><div><span>Valid until</span><b>${e(date(q.expiresAt))}</b></div></section>
+    <div><span>Issued</span><b>${e(issued(q.createdAt))}</b></div><div><span>Valid until</span><b>${e(date(q.expiresAt))}</b></div></section>
     <div class="mq-scroll"><table><thead><tr><th>#</th><th>Description / SKU</th><th>HSN</th><th class="mq-num">Qty</th><th class="mq-num">Rate</th><th class="mq-num">Amount</th><th class="mq-num">Tax %</th><th class="mq-num">Tax</th></tr></thead><tbody>${rows}</tbody></table></div>
     <section class="mq-total"><div><span>Subtotal</span><b>${m(t.subtotal)}</b></div><div><span>Discount</span><b>${m(t.discount)}</b></div>
     ${taxRows}<div class="mq-grand"><span>Estimated total</span><b>${m(t.total)}</b></div></section>
@@ -61,7 +62,7 @@ export function quoteDocument(q){
 }
 export function quoteText(q){
   const m=n=>money(n,q.currency||"INR"),t=q.totals||{};
-  return [q.storeName,"Price quotation "+q.id,q.customerName?"Prepared for: "+q.customerName:"",
+  return [q.storeName,"Price quotation "+q.id,q.createdAt?"Issued: "+issued(q.createdAt):"",q.customerName?"Prepared for: "+q.customerName:"",
     q.customerPhone?"Phone: "+q.customerPhone:"",q.customerAddress?"Address: "+q.customerAddress:"",
     "Valid until: "+date(q.expiresAt),...(q.items||[]).map(i=>`${i.name} (${i.sku}) · ${i.qty} ${i.unit||""} × ${m(i.price)}`),
     "Subtotal: "+m(t.subtotal),"Discount: "+m(t.discount),"Tax: "+m(t.tax),"Estimated total: "+m(t.total),
@@ -80,3 +81,4 @@ export function printQuoteDocument(q){
   const cleanup=()=>{document.body.classList.remove("quote-printing");sheet.remove();};
   window.addEventListener("afterprint",cleanup,{once:true});try{window.print();}catch(err){cleanup();throw err;}
 }
+

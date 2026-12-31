@@ -1,11 +1,12 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "marvels-staging-catalog-v25";
+const VERSION = "marvels-quote-store-v32";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
 const ASSETS = [
+  "js/quote-document.js", "js/digits.js", "js/storefront-theme.js", "js/data/showroom-quotes.js", "quote.html", "js/quote-public.js",
   "js/data/demo-catalog.js", "js/demo-catalog-ui.js",
   "js/kitchen-print.js", "css/kitchen-print.css",
   "js/pro-settings-editors.js", "css/pro-settings-editors.css",

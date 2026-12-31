@@ -32,7 +32,7 @@
 
 var API_KEY = ''; // optional shared secret, e.g. 'my-store-key-123'
 var SPREADSHEET_ID = ''; // leave empty when the script is opened from the sheet (Extensions ▸ Apps Script)
-var VERSION = '3.5.2';
+var VERSION = '3.5.3';
 var SCHEMA_REVISION = 'pc-component-specs-1';
 var MAX_CART_LINES = 150;
 
@@ -1918,7 +1918,7 @@ function backupData_() {
   var orders = ss_().getSheetByName('OnlineOrders');
   if (orders) {
     var last = orders.getLastRow();
-    out.tables.OnlineOrders = last > 1 ? orders.getRange(2, 1, last - 1, 11).getValues() : [];
+    out.tables.OnlineOrders = last > 1 ? orders.getRange(2, 1, last - 1, 13).getValues() : [];
   }
   return out;
 }
@@ -2149,7 +2149,7 @@ function backupRestore_(req) {
     })) throw new Error('Invalid backup table ' + name + '.');
   });
   if ('OnlineOrders' in tables && (!Array.isArray(tables.OnlineOrders) ||
-      tables.OnlineOrders.some(function (r) { return !Array.isArray(r) || r.length !== 11; }))) {
+      tables.OnlineOrders.some(function (r) { return !Array.isArray(r) || (r.length !== 11 && r.length !== 13); }))) {
     throw new Error('Invalid online orders backup.');
   }
   if (!tables.Staff.some(function (r) { return r.active && r.role === 'admin' && r.pinHash; })) {
@@ -2181,10 +2181,10 @@ function backupRestore_(req) {
     });
     if ('OnlineOrders' in tables) {
       var orders = shopOrdersSheet_(), last = orders.getLastRow(), rows = tables.OnlineOrders;
-      if (last > 1) orders.getRange(2, 1, last - 1, 11).clearContent();
+      if (last > 1) orders.getRange(2, 1, last - 1, 13).clearContent();
       if (rows.length) {
         if (orders.getMaxRows() < rows.length + 1) orders.insertRowsAfter(orders.getMaxRows(), rows.length + 201 - orders.getMaxRows());
-        orders.getRange(2, 1, rows.length, 11).setValues(rows);
+        orders.getRange(2, 1, rows.length, 13).setValues(rows.map(function(r){return r.length===11?r.concat(['',false]):r;}));
         restored += rows.length;
       }
     }
@@ -2693,6 +2693,7 @@ function shopConfig_() {
   try { raw = JSON.parse(settingsMap_().onlineStoreConfig || '{}'); } catch (_) {}
   return { enabled: raw.enabled === true, all: raw.all === true,
     ids: Array.isArray(raw.ids) ? raw.ids.map(Number) : [],
+    whatsappNumber: /^\d{8,15}$/.test(String(raw.whatsappNumber||'')) ? String(raw.whatsappNumber) : '',
     name: String(raw.name || settingsMap_().storeName || 'Marvels Store').slice(0,80) };
 }
 // Match the checkout batch rules before advertising stock to online customers.
@@ -2729,21 +2730,28 @@ function shopCatalog_() {
     if (stock > 0) products.push({ id:p.id, name:p.name, category:p.category, price:p.price, unit:p.unit,
       stock:stock, imageUrl: /^https:\/\//i.test(p.imageUrl || '') ? p.imageUrl : '' });
   });
-  return { name:c.name, customerLogin:shopPortalEnabled_(), whatsappAvailable:waAvailable_(), products:products };
+  return { name:c.name, whatsappNumber:c.whatsappNumber, customerLogin:shopPortalEnabled_(), whatsappAvailable:waAvailable_(), products:products };
 }
 function shopOrdersSheet_() {
   var ss = ss_(), sh = ss.getSheetByName('OnlineOrders');
   if (!sh) {
     sh = ss.insertSheet('OnlineOrders');
-    sh.appendRow(['Order ID','Request ID','Created','Customer','Phone','Address','Items JSON','Total','Status','Customer ID','Invoice']);
+    sh.appendRow(['Order ID','Request ID','Created','Customer','Phone','Address','Items JSON','Total','Status','Customer ID','Invoice','Email','Marketing consent']);
   }
   if (sh.getLastColumn()<11) sh.getRange(1,10,1,2).setValues([['Customer ID','Invoice']]);
+  if (sh.getLastColumn()<13) sh.getRange(1,12,1,2).setValues([['Email','Marketing consent']]);
   return sh;
 }
 function shopText_(v, max) {
   var s = String(v || '').trim().slice(0,max);
   // Prevent spreadsheet formula injection.
   return /^[=+@\-\t\r]/.test(s) ? "'" + s : s;
+}
+function shopOrderEmail_(value, consent) {
+  var email=String(value||'').trim().toLowerCase();
+  if(email && (email.length>160 || !/^[a-z0-9][^\s@]*@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error('Enter a valid email address.');
+  if(consent===true && !email) throw new Error('Enter an email address to opt in.');
+  return email;
 }
 function shopOrder_(r) {
   return withLock_(function() {
@@ -2755,8 +2763,8 @@ function shopOrder_(r) {
       return { orderId:String(rows[i][0]) };
     var customer=r.session?shopSession_(r.session):null;
     if(r.whatsappConsent===true && waAvailable_() && (!customer || !waPhone_(customer.phone))) throw new Error('Sign in with a valid WhatsApp number to request a receipt.');
-    var name=shopText_(customer?customer.name:r.name,80), phone=String(customer?customer.phone:r.phone || '').trim(), address=shopText_(r.address,300);
-    if (!name || !/^\+?[0-9 ()-]{7,24}$/.test(phone) || !address) throw new Error('Enter name, phone and address.');
+    var name=shopText_(customer?customer.name:r.name,80), phone=customer?String(customer.phone||'').replace(/\D/g,''):String(r.phone||'').trim(), address=shopText_(r.address,300);
+    if (!name || !/^\d{7,15}$/.test(phone) || !address) throw new Error('Enter name, phone and address.');
     if (!Array.isArray(r.items) || !r.items.length || r.items.length>50) throw new Error('Invalid cart.');
     var seen={}, total=0, items=r.items.map(function(line) {
       var id=Number(line.id), qty=Number(line.qty);
@@ -2767,7 +2775,8 @@ function shopOrder_(r) {
       return {id:id,name:p.name,qty:qty,price:p.price};
     });
     var id='WEB-'+Utilities.getUuid();
-    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),address,JSON.stringify(items),Math.round(total*100)/100,'Pending',customer?customer.id:'','']);
+    var email=shopOrderEmail_(r.email,r.marketingConsent);
+    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),address,JSON.stringify(items),Math.round(total*100)/100,'Pending',customer?customer.id:'','',email,r.marketingConsent===true]);
     if(r.whatsappConsent===true && !waAvailable_())return {orderId:id,whatsappWarning:'Order saved. Automatic WhatsApp is disabled.'};
     if(r.whatsappConsent===true) {
       try {waQueue_('order:'+id,phone,'',id);} catch(e) {return {orderId:id,whatsappWarning:'Order saved; WhatsApp request could not be queued.'};}
@@ -2797,11 +2806,18 @@ function shopInvoiceItemsMatch_(json, lines) {
 }
 function shopManage_(r) {
   authRequireRole_(r,'admin');
+  if(r.operation==='summary') {
+    var cfg=shopConfig_(), sh=ss_().getSheetByName('OnlineOrders'), rows=sh?sh.getDataRange().getValues().slice(1):[];
+    return {enabled:cfg.enabled,pending:rows.filter(function(x){return x[8]==='Pending';}).length,
+      quotes:rows.filter(function(x){return x[8]==='Quote requested';}).length};
+  }
   return withLock_(function() {
     if (r.operation==='config') {
       var c=r.config || {};
       if (!Array.isArray(c.ids) || c.ids.length>10000) throw new Error('Invalid product selection.');
-      var value=JSON.stringify({enabled:c.enabled===true,all:c.all===true,ids:c.ids.map(Number).filter(function(n){return n>0 && Number.isInteger(n);}),name:String(c.name||'Marvels Store').slice(0,80)});
+      var wa=String(c.whatsappNumber||'');
+      if(wa && !/^\d{8,15}$/.test(wa)) throw new Error('Enter a WhatsApp number with country code, using digits only.');
+      var value=JSON.stringify({enabled:c.enabled===true,all:c.all===true,ids:c.ids.map(Number).filter(function(n){return n>0 && Number.isInteger(n);}),name:String(c.name||'Marvels Store').slice(0,80),whatsappNumber:wa});
       var sh=sheet_('Settings'), rows=readTable_('Settings'), existing=rows.filter(function(x){return x.key==='onlineStoreConfig';})[0];
       if(existing) writeRow_('Settings',existing._row,{key:'onlineStoreConfig',value:value});
       else appendRows_('Settings',[{key:'onlineStoreConfig',value:value}]);
@@ -2834,7 +2850,7 @@ function shopManage_(r) {
     }
     return { config:shopConfig_(), orders:data.slice(1).reverse().slice(0,200).map(function(x){
       var items=[]; try {items=JSON.parse(x[6]);} catch(_) {}
-      return {id:String(x[0]),created:String(x[2]),name:String(x[3]),phone:String(x[4]),address:String(x[5]),items:items,total:Number(x[7]),status:String(x[8]),customerId:String(x[9]||''),invoiceNo:String(x[10]||'')};
+      return {id:String(x[0]),created:String(x[2]),name:String(x[3]),phone:String(x[4]),address:String(x[5]),items:items,total:Number(x[7]),status:String(x[8]),customerId:String(x[9]||''),invoiceNo:String(x[10]||''),email:String(x[11]||''),marketingConsent:x[12]===true};
     }) };
   });
 }
@@ -3825,7 +3841,7 @@ function shopQuoteRequest_(r) {
     var rows=sh.getDataRange().getValues();
     for(var i=1;i<rows.length;i++) if(String(rows[i][1])===requestId) return {orderId:String(rows[i][0])};
     var name=shopText_(r.name,80), phone=String(r.phone||'').trim();
-    if(!name || !/^\+?[0-9 ()-]{7,24}$/.test(phone)) throw new Error('Enter a name and contact phone.');
+    if(!name || !/^\d{7,15}$/.test(phone)) throw new Error('Enter a name and contact phone.');
     if(!Array.isArray(r.items)||!r.items.length||r.items.length>50) throw new Error('Invalid selection.');
     var seen={}, total=0, items=r.items.map(function(l){
       var id=Number(l.id), qty=Number(l.qty), p=catalog.products.filter(function(x){return x.id===id;})[0];
@@ -3834,7 +3850,7 @@ function shopQuoteRequest_(r) {
       return {id:id,name:p.name,qty:qty,price:p.price};
     });
     var id='WEB-Q-'+Utilities.getUuid();
-    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),'',JSON.stringify(items),total,'Quote requested','','']);
+    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),'',JSON.stringify(items),total,'Quote requested','','',shopOrderEmail_(r.email,false),false]);
     return {orderId:id};
   });
 }

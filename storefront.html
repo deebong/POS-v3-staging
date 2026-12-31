@@ -34,7 +34,7 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 </style>
 </head>
 <body>
-<header><h1 id="title">Store</h1><button id="cartJump" class="mobileCart">Cart (0)</button><button id="accountButton" hidden>Customer sign-in</button></header>
+<header class="shop-header"><div class="shop-brand"><span class="shop-mark" aria-hidden="true"></span><h1 id="title">Store</h1></div><div class="shop-header-actions"><button id="cartJump" class="mobileCart">Cart (0)</button><button id="accountButton" hidden>Customer sign-in</button></div></header>
 <div class="layout">
 <aside class="categories"><h2>Categories</h2><nav id="categoryList" aria-label="Product categories"></nav></aside>
 <main><div class="toolbar"><input id="search" type="search" placeholder="Search products" aria-label="Search products">
@@ -47,16 +47,19 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 </div>
 <dialog id="checkoutDialog"><div class="line"><h2>Checkout</h2><button id="closeDialog" type="button">Close</button></div>
 <div id="checkoutSummary" class="summary"></div><form id="order"><label>Name<input name="name" required maxlength="80" autocomplete="name"></label>
-<label>Phone<input name="phone" required maxlength="24" type="tel" autocomplete="tel"></label>
+<label>Phone<input name="phone" required maxlength="15" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" autocomplete="tel"></label>
+<label>Email (optional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+<label class="check-label"><input type="checkbox" name="marketingConsent"> Email me offers and product updates</label>
 <label>Delivery address<textarea name="address" required maxlength="300" autocomplete="street-address"></textarea></label>
 <label id="waConsentLabel" hidden><input type="checkbox" name="whatsappConsent"> Send my receipt on WhatsApp when the store bills this order</label>
-<button id="submit" class="primary">Request order</button><p id="orderMessage" role="status"></p></form></dialog>
+<div class="checkout-actions"><button id="submit" class="primary" type="submit">Request order</button><button id="submitWhatsApp" type="submit" hidden>Place order via WhatsApp</button></div><p id="orderMessage" role="status"></p></form></dialog>
 <dialog id="confirmation"><h2>Order request received</h2><p class="muted" id="reference"></p>
 <div id="confirmedItems" class="summary"></div><p id="confirmationWarning" role="status"></p><p class="muted">The store will review your request and confirm availability and payment. A bill is issued after the store completes billing.</p>
-<button id="done" class="primary" style="margin-top:16px">Continue shopping</button></dialog>
+<a id="continueWhatsApp" class="wa-link" target="_blank" rel="noopener noreferrer" hidden>Continue to WhatsApp</a><button id="done" class="primary" style="margin-top:16px">Continue shopping</button></dialog>
 <dialog id="quoteDialog"><div class="line"><h2>Request a quotation</h2><button id="closeQuote" type="button">Close</button></div>
 <p class="muted">The store will review your selection. No order or payment is created.</p>
-<form id="quoteRequestForm"><label>Name<input name="name" required maxlength="80"></label><label>Contact phone<input name="phone" type="tel" required maxlength="24"></label>
+<form id="quoteRequestForm"><label>Name<input name="name" required maxlength="80"></label><label>Contact phone<input name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" required maxlength="15"></label>
+<label>Email (optional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
 <button class="primary">Send quote request</button><p id="quoteMessage" role="status"></p></form></dialog>
 <dialog id="accountDialog"><div class="line"><h2 id="accountTitle">Customer sign-in</h2><button id="accountClose" type="button">Close</button></div>
 <form id="emailForm"><label>Registered email<input id="accountEmail" type="email" required maxlength="160" autocomplete="email"></label><button class="primary">Email sign-in code</button></form>
@@ -66,6 +69,14 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <script>
 const ENDPOINT = '__POS_ENDPOINT__';
 const $=id=>document.getElementById(id);
+function numericPhone(input){
+ const clean=()=>{input.value=input.value.replace(/\D/g,'').slice(0,15);};
+ input.addEventListener('beforeinput',e=>{if(e.data && /\D/.test(e.data))e.preventDefault();});
+ input.addEventListener('input',clean);input.addEventListener('paste',()=>setTimeout(clean,0));
+}
+numericPhone($('order').elements.phone);
+numericPhone($('quoteRequestForm').elements.phone);
+let storeWhatsApp='';
 let products=[], cart=new Map(), category=null, requestId='', quoteRequestId='', session='', challenge='', customer=null, waAvailable=false;
 async function api(action,data={}){
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(ENDPOINT)) throw Error('Store connection is not configured.');
@@ -131,7 +142,7 @@ $('quoteRequestForm').onsubmit=async e=>{
  const f=new FormData(e.target), button=e.target.querySelector('button');button.disabled=true;
  try{
   if(!quoteRequestId)quoteRequestId=crypto.randomUUID();
-  const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),items:[...cart].map(([id,qty])=>({id,qty}))});
+  const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),email:f.get('email'),items:[...cart].map(([id,qty])=>({id,qty}))});
   $('quoteMessage').textContent='Quote request received. Reference '+r.orderId;
   cart.clear();requestId='';quoteRequestId='';render();e.target.reset();
  }catch(err){$('quoteMessage').textContent=err.message+' You can retry.';}finally{button.disabled=false;}
@@ -141,6 +152,7 @@ $('checkout').onclick=()=>{
  const f=$('order');f.elements.name.value=customer?.name||'';f.elements.phone.value=customer?.phone||'';f.elements.address.value=customer?.address||'';
  f.elements.name.readOnly=!!customer;f.elements.phone.readOnly=!!customer;
  $('waConsentLabel').hidden=!(customer&&waAvailable);f.elements.whatsappConsent.checked=false;
+ $('submitWhatsApp').hidden=!storeWhatsApp;
  $('checkoutDialog').showModal();
 };
 $('done').onclick=()=>$('confirmation').close();
@@ -150,7 +162,13 @@ $('order').onsubmit=async e=>{
  try{
   if(!requestId)requestId=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>n.toString(16).padStart(2,'0')).join('');
   const f=new FormData(e.target),items=[...cart].map(([id,qty])=>({id,qty,price:products.find(p=>p.id===id).price}));
-  const r=await api('shopOrder',{requestId,session,name:f.get('name'),phone:f.get('phone'),address:f.get('address'),items,whatsappConsent:f.has('whatsappConsent')});
+  if(f.has('marketingConsent')&&!f.get('email'))throw Error('Enter an email address to opt in.');
+  const viaWhatsApp=e.submitter?.id==='submitWhatsApp' && !!storeWhatsApp;
+  const r=await api('shopOrder',{requestId,session,name:f.get('name'),phone:f.get('phone'),address:f.get('address'),email:f.get('email'),marketingConsent:f.has('marketingConsent'),items,whatsappConsent:f.has('whatsappConsent')});
+  const wa=$('continueWhatsApp');wa.hidden=!viaWhatsApp;
+  if(viaWhatsApp){const lines=items.map(i=>products.find(p=>p.id===i.id).name+' x '+i.qty+' @ '+money(i.price));
+   const message=['Order '+r.orderId,'Customer: '+f.get('name'),'Phone: '+f.get('phone'),'Address: '+f.get('address'),...lines].join('\n');
+   wa.href='https://wa.me/'+storeWhatsApp+'?text='+encodeURIComponent(message);}
   if(r.whatsappWarning)$('confirmationWarning').textContent=r.whatsappWarning;
   orderSummary('confirmedItems');$('reference').textContent='Reference '+r.orderId;
   cart.clear();requestId='';e.target.reset();$('checkoutDialog').close();$('cartPanel').classList.remove('open');render();
@@ -211,9 +229,10 @@ $('codeForm').onsubmit=async e=>{
  catch(err){if(session)clearAccount();$('accountMessage').textContent=err.message;}finally{b.disabled=false;}
 };
 $('signOut').onclick=async()=>{const old=session;clearAccount();try{await api('shopLogout',{session:old});}catch(_){}};
-api('shopCatalog').then(r=>{$('accountButton').hidden=!r.customerLogin;products=r.products;waAvailable=r.whatsappAvailable===true;$('title').textContent=r.name;document.title=r.name;render();})
+api('shopCatalog').then(r=>{$('accountButton').hidden=!r.customerLogin;products=r.products;waAvailable=r.whatsappAvailable===true;storeWhatsApp=/^\d{8,15}$/.test(r.whatsappNumber||'')?r.whatsappNumber:'';$('title').textContent=r.name;document.title=r.name;render();})
  .catch(e=>{$('message').textContent=e.message;});
 </script>
 </body>
 </html>
+
 

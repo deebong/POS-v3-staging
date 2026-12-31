@@ -1,5 +1,3 @@
-import { printQuoteDocument } from "./quote-document.js?v=export31";
-import { calcTotals } from "./data/logic.js";
 const $=id=>document.getElementById(id);
 const fmt=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:quote?.currency||"INR",maximumFractionDigits:2}).format(n);
 let cfg, quote, requestId;
@@ -41,12 +39,11 @@ function totals(){
     .map(([label,value])=>'<div class="total"><span>'+label+'</span><b>'+fmt(value)+'</b></div>').join("");
 }
 function render(){
-  $("title").textContent=quote.storeName || "Store";
-  const d=quote.storeDetails||{}; $("storeDetails").textContent=[d.address,d.phone,d.taxId?"GSTIN: "+d.taxId:""].filter(Boolean).join("\n");
+  $("title").textContent=quote.storeName+" · Quotation";
   $("meta").textContent=quote.id+" · Valid until "+new Date(quote.expiresAt).toLocaleDateString();
   quote.items.forEach(p=>{
     const tr=document.createElement("tr"), name=document.createElement("td"), rate=document.createElement("td"), qty=document.createElement("td");
-    name.textContent=p.name; rate.textContent=fmt(p.price); rate.className="qd-num"; qty.className="qd-num";
+    name.textContent=p.name; rate.textContent=fmt(p.price);
     const input=document.createElement("input");input.type="number";input.min="0";input.max="9999";input.step="0.001";
     input.value=String(p.qty);input.dataset.id=p.id;input.setAttribute("aria-label","Quantity of "+p.name);
     input.oninput=totals;qty.append(input);tr.append(name,rate,qty);$("lines").append(tr);
@@ -72,15 +69,8 @@ $("quoteForm").onsubmit=async e=>{
     $("customerFields").hidden=true;
   }catch(err){feedback(err.message);$("send").disabled=false;$("send").textContent="Send selection to store";}
 };
-$("print").onclick=()=>{
-  if(!quote) return;
-  const choices=selected();
-  const items=choices.map(x=>({...quote.items.find(p=>p.id===x.id),qty:x.qty}));
-  if(!items.length){feedback("Select at least one item to print.");return;}
-  const totals=calcTotals(items,{type:quote.discountType,value:quote.discountValue});
-  try{printQuoteDocument({...quote,items,totals,customerName:$("name").value||quote.customerName});}
-  catch{feedback("Printing could not start. Please try again.");}
-};
+$("print").onclick=()=>window.print();
 try{
   cfg=parseLink();requestId=randomId();quote=(await call("quoteRead")).quote;render();
 }catch(err){$("title").textContent="Quotation unavailable";$("status").textContent=err.message;}
+

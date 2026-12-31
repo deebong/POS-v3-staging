@@ -1,3 +1,5 @@
+import { bindDigits } from "./digits.js?v=quote32";
+import { openQuoteDraft, openQuoteList } from "./quotes.js?v=quote32";
 import { openKitchenPrint } from "./kitchen-print.js";
 import { splitPlan } from "./data/split-billing.js";
 import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";
@@ -237,7 +239,19 @@ function visibleProducts() {
 function changed() {
   persist();
   renderCart();
-  renderGrid();
+  // Update cart badges in place so adding an item preserves the grid and scroll position.
+  const quantities = new Map(S.cart.map(l => [l.productId, l.qty]));
+  root?.querySelectorAll(".pcard").forEach(card => {
+    const qty = quantities.get(Number(card.dataset.id));
+    let badge = card.querySelector(".in-cart");
+    if (!qty) { badge?.remove(); return; }
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "in-cart";
+      card.prepend(badge);
+    }
+    badge.textContent = num(qty);
+  });
   renderTableBar();
 }
 
@@ -325,9 +339,9 @@ function renderGrid() {
         <div class="pic" style="--tint:${catTint(p.category)}">${mediaHtml(p)}</div>
         <div class="nm">${esc(p.name)}${p.nameTa ? `<small class="secondary-name" lang="ta">${esc(p.nameTa)}</small>` : ""}</div>
         <div class="product-code" title="Internal SKU">${esc(p.sku)}</div>
-        <div class="row">
+        <div class="product-availability">
           <div class="price">${money(p.price)}<small>/${esc(p.unit)}</small></div>
-          <div class="stk ${st}">${stk}</div>
+          <div class="stk ${st}" aria-label="Stock availability: ${esc(stk)}">${esc(stk)}</div>
         </div>
       </button>`;
     })
@@ -396,14 +410,17 @@ function renderCart() {
     }
     <div class="sum-row"><span>${esc(state.settings.taxLabel)}</span><b>${money(calc.tax)}</b></div>
     <div class="sum-total"><span>Total</span><b>${money(calc.total)}</b></div>
-    <button class="btn btn-primary btn-lg btn-block" id="btnPay" ${count ? "" : "disabled"}>
-      ${icon("card")} Charge ${money(calc.total)} <span class="kbd">F9</span>
-    </button>`;
+    <div class="cart-checkout-actions">
+      <button type="button" class="btn btn-outline cart-quote-btn" id="btnQuote" aria-label="Create price quotation" title="Create price quotation" ${!count || S.tableOrder ? "disabled" : ""}>${icon("receipt")}</button>
+      <button type="button" class="btn btn-primary btn-lg" id="btnPay" ${count ? "" : "disabled"}>
+        ${icon("card")} Charge ${money(calc.total)} <span class="kbd">F9</span>
+      </button>
+    </div>`;
 
   if (focusLine) {
     const inp = $(`.cline[data-id="${focusLine}"] input[data-act="qty"]`, root);
     if (inp) {
-      inp.focus();
+      inp.focus({ preventScroll: true });
       inp.select();
     }
     focusLine = null;
@@ -654,6 +671,34 @@ async function openPayment() {
   render();
 }
 
+function loadQuoteCart(items,quote) {
+  if(S.tableOrder || cartItems().length) {toast("Clear or hold the current order first.","warn");return false;}
+  const lines=[];
+  for(const item of items) {
+    const p=productById(Number(item.id??item.productId));
+    if(!p || !p.isActive || !Number.isFinite(Number(item.qty)) || item.qty<=0 || availableStock(p)<item.qty) {
+      toast("An item is unavailable. Refresh inventory before billing.","warn");return false;
+    }
+    lines.push({productId:p.id,sku:p.sku,qty:Number(item.qty)});
+  }
+  if(!lines.length)return false;
+  S.cart=lines; S.discount={type:"none",value:0};
+  S.customer={name:quote.response?.name||quote.customerName||"",phone:quote.response?.phone||quote.customerPhone||"",address:quote.customerAddress||""};
+  persist();syncInputs();changed();
+  toast("Loaded at current prices. Reapply any approved discount before charging.");
+  return true;
+}
+function takeOnlineQuoteRequest() {
+  let raw;
+  try {raw=sessionStorage.getItem("marvels.quoteRequest");sessionStorage.removeItem("marvels.quoteRequest");} catch {return;}
+  if(!raw)return;
+  try {
+    const q=JSON.parse(raw);
+    if(Date.now()-Number(q.at)>300000 || !Array.isArray(q.items))return;
+    loadQuoteCart(q.items,{customerName:q.name,customerPhone:q.phone});
+  } catch {toast("Could not load the online quote request.","warn");}
+}
+
 /* ---------- hold / recall ---------- */
 function holdOrder() {
   if (tableMode()) return toast("Use Hold order to park this table order.", "warn");
@@ -802,6 +847,7 @@ export async function mount(el) {
       <div class="cart-head">
         <h3>Current order</h3><span class="count" id="cartCount">0</span>
         <div class="tools">
+          <button class="btn btn-sm btn-outline" id="btnQuotes" title="Price quotations">Quotes</button>
           <button class="btn btn-sm btn-outline" id="btnHeld" title="Held orders">${icon("list", "sm")} Held <span class="count hidden" id="heldCount" style="background:var(--amber-50);color:#b26a00;padding:0 7px;border-radius:99px;font-weight:800"></span></button>
           <button class="icon-btn bordered" id="btnHold" title="Put order on hold (F8)">${icon("pause")}</button>
           <button class="icon-btn danger bordered" id="btnClear" title="Clear order">${icon("trash")}</button>
@@ -810,7 +856,7 @@ export async function mount(el) {
       </div>
       <div class="cart-customer">
         <input class="input input-sm" id="custName" placeholder="Customer name (optional)" autocomplete="off" />
-        <input class="input input-sm" id="custPhone" placeholder="Phone" autocomplete="off" inputmode="tel" />
+        <input class="input input-sm" id="custPhone" placeholder="Phone" autocomplete="off" inputmode="numeric" maxlength="15" />
         <input class="input input-sm" id="custAddress" placeholder="Customer address (optional, for GST bills)" autocomplete="street-address" />
       </div>
       <div class="cart-lines" id="cartLines"></div>
@@ -876,7 +922,7 @@ export async function mount(el) {
   });
 
   $("#custName", el).addEventListener("input", (e) => { S.customer.name = e.target.value; persist(); renderTableBar(); });
-  $("#custPhone", el).addEventListener("input", e=>{ S.customer.phone=e.target.value; persist(); renderTableBar(); });
+  bindDigits($("#custPhone", el), value=>{ S.customer.phone=value; persist(); renderTableBar(); });
   $("#custPhone", el).addEventListener("input", debounce((e) => {
     S.customer.phone = e.target.value;
     const raw = e.target.value.replace(/\D/g, "");
@@ -959,6 +1005,8 @@ export async function mount(el) {
       S.discount = { type: "none", value: 0 };
       S.discountOpen = false;
       changed();
+    } else if (e.target.closest("#btnQuote")) {
+      openQuoteDraft({items:S.cart.map(l=>({productId:l.productId,sku:l.sku,qty:l.qty})),discount:S.discount,customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address});
     } else if (e.target.closest("#btnPay")) {
       openPayment();
     }
@@ -968,6 +1016,8 @@ export async function mount(el) {
   });
 
   $("#btnHold", el).onclick = holdOrder;
+  takeOnlineQuoteRequest();
+  $("#btnQuotes", el).onclick = () => openQuoteList(loadQuoteCart);
   $("#btnHeld", el).onclick = openHeld;
   $("#btnClear", el).onclick = async () => {
     if (!cartItems().length) return;
@@ -1005,5 +1055,6 @@ export function unmount() {
   if (root) root.classList.remove("view-pos");
   root = null;
 }
+
 
 

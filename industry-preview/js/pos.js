@@ -1,5 +1,5 @@
-import { bindDigits } from "./digits.js";
-import { openQuoteDraft, openQuoteList } from "./quotes.js?v=export31";
+import { bindDigits } from "./digits.js?v=quote32";
+import { openQuoteDraft, openQuoteList } from "./quotes.js?v=quote32";
 import { openKitchenPrint } from "./kitchen-print.js";
 import { splitPlan } from "./data/split-billing.js";
 import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";

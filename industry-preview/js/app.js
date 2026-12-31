@@ -1,10 +1,10 @@
 // App bootstrap: hash router, shell, sync status, PWA, single-window guard, global scanner
 import { backend, currentStatus, getConfig } from "./data/backend.js";
 import { initFolderBackup } from "./data/folder-backup.js";
-import * as dashboard from "./dashboard.js";
+import * as dashboard from "./dashboard.js?v=quote32";
 import * as inventory from "./inventory.js";
 import * as labels from "./labels.js";
-import * as pos from "./pos.js?v=export31";
+import * as pos from "./pos.js?v=quote32";
 import * as restaurant from "./restaurant-ui.js";
 import * as kitchen from "./restaurant-kitchen.js";
 import * as reservations from "./restaurant-reservations.js";
@@ -26,7 +26,7 @@ import * as staff from "./staff.js";
 import { initStaff, currentStaff, loginStaff, logoutStaff, switchOperator, openOperatorMenu, can, refreshStaffSession } from "./staff.js";
 import { clearAuthToken, getAuthToken } from "./auth.js";
 import { openScanner } from "./scanner.js";
-import * as settings from "./settings.js?v=export31d";
+import * as settings from "./settings.js?v=quote32";
 import { applySharedStoreConfigFromUrl, checkInstallation, showInstallationWizard } from "./installation.js";
 import { findByCode, loadAll, refreshData, reloadLocal, state } from "./store.js";
 import { $, $$, esc, hydrateIcons, icon, toast } from "./ui.js";
