@@ -12,6 +12,13 @@
 .dashboard-layout .profit-periods > div { min-width: 0; }
 .dashboard-layout .profit-periods b { overflow-wrap: anywhere; }
 .dashboard-layout .chart-cols { gap: clamp(5px, 2cqw, 14px); }
+.dashboard-layout .chart-tip { max-width: min(180px, 75cqw); white-space: normal; }
+.dashboard-layout .chart-col:nth-child(-n+2) .chart-tip {
+  left: 0; right: auto; transform: translateY(-6px);
+}
+.dashboard-layout .chart-col:nth-last-child(-n+2) .chart-tip {
+  left: auto; right: 0; transform: translateY(-6px);
+}
 .dashboard-layout .legend { min-width: 0; max-width: 100%; }
 .dashboard-layout .legend-row .nm, .dashboard-layout .list-row .t { overflow-wrap: anywhere; }
 .dashboard-layout .list-row { min-width: 0; }
