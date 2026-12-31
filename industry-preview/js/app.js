@@ -26,7 +26,7 @@ import * as staff from "./staff.js";
 import { initStaff, currentStaff, loginStaff, logoutStaff, switchOperator, openOperatorMenu, can, refreshStaffSession } from "./staff.js";
 import { clearAuthToken, getAuthToken } from "./auth.js";
 import { openScanner } from "./scanner.js";
-import * as settings from "./settings.js?v=export31b";
+import * as settings from "./settings.js?v=export31c";
 import { applySharedStoreConfigFromUrl, checkInstallation, showInstallationWizard } from "./installation.js";
 import { findByCode, loadAll, refreshData, reloadLocal, state } from "./store.js";
 import { $, $$, esc, hydrateIcons, icon, toast } from "./ui.js";
