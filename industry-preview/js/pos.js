@@ -318,7 +318,10 @@ function renderCats() {
       .join("");
 }
 
+let gridLimit = 72, gridFilterKey = "";
 function renderGrid() {
+  const filterKey = JSON.stringify([S.category, S.search]);
+  if (filterKey !== gridFilterKey) { gridFilterKey = filterKey; gridLimit = 72; }
   const list = visibleProducts();
   const inCart = new Map(S.cart.map((l) => [l.productId, l.qty]));
   const grid = $("#posGrid", root);
@@ -326,7 +329,7 @@ function renderGrid() {
     grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div><h4>No products found</h4><p>Try a different search or category.</p></div>`;
     return;
   }
-  grid.innerHTML = list
+  grid.innerHTML = list.slice(0, gridLimit)
     .map((p) => {
       const available = availableStock(p);
       const st = stockStatus({ ...p, stock: available });
@@ -345,7 +348,9 @@ function renderGrid() {
         </div>
       </button>`;
     })
-    .join("");
+    .join("") + (list.length > gridLimit
+      ? `<button class="btn btn-outline" type="button" data-load-more style="grid-column:1/-1">Show more products (${gridLimit} of ${list.length})</button>`
+      : "");
 }
 
 function renderCart() {
@@ -915,6 +920,7 @@ export async function mount(el) {
     renderGrid();
   });
   $("#posGrid", el).addEventListener("click", (e) => {
+    if (e.target.closest("[data-load-more]")) { gridLimit += 72; renderGrid(); return; }
     const card = e.target.closest(".pcard");
     if (card && !card.disabled) {
       addProduct(Number(card.dataset.id), { focus: true });

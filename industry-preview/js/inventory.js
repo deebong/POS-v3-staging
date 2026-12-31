@@ -622,14 +622,15 @@ export async function mount(el) {
   function render() {
     const list = filtered();
     const isPhone = mobileLayout.matches;
-    const pages = Math.max(1, Math.ceil(list.length / MOBILE_PAGE_SIZE));
+    const pageSize = isPhone ? MOBILE_PAGE_SIZE : 60;
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
     mobilePage = Math.min(mobilePage, pages - 1);
-    const visible = isPhone ? list.slice(mobilePage * MOBILE_PAGE_SIZE, (mobilePage + 1) * MOBILE_PAGE_SIZE) : list;
+    const visible = list.slice(mobilePage * pageSize, (mobilePage + 1) * pageSize);
     const pager = $("#iPager", el);
-    pager.hidden = !isPhone || list.length <= MOBILE_PAGE_SIZE;
+    pager.hidden = list.length <= pageSize;
     $("#iPrev", el).disabled = mobilePage <= 0;
     $("#iNext", el).disabled = mobilePage >= pages - 1;
-    $("#iPageInfo", el).textContent = list.length ? `${mobilePage * MOBILE_PAGE_SIZE + 1}–${Math.min((mobilePage + 1) * MOBILE_PAGE_SIZE, list.length)} of ${list.length}` : "0 products";
+    $("#iPageInfo", el).textContent = list.length ? `${mobilePage * pageSize + 1}–${Math.min((mobilePage + 1) * pageSize, list.length)} of ${list.length}` : "0 products";
     $("#iCount", el).innerHTML = `<span><b>${list.length}</b> of ${all.length} products</span>`;
     $("#iBody", el).innerHTML = list.length
       ? visible
@@ -710,7 +711,7 @@ export async function mount(el) {
   $("#iCat", el).onchange = (e) => { F.category = e.target.value; mobilePage = 0; render(); };
   $("#iStatus", el).onchange = (e) => { F.status = e.target.value; mobilePage = 0; render(); };
   $("#iHsn",el).onchange=e=>{F.hsn=e.target.value;mobilePage=0;render();};
-  const onLayout = () => { if (!el.isConnected) { mobileLayout.removeEventListener("change", onLayout); return; } render(); };
+  const onLayout = () => { mobilePage = 0; if (!el.isConnected) { mobileLayout.removeEventListener("change", onLayout); return; } render(); };
   mobileLayout.addEventListener("change", onLayout);
   $("#iBulkTax",el).onclick=async()=>{try{await loadTaxDirectory();}catch(e){toast(e.message,"warn");}if(el.isConnected)openBulkTax(filtered(),{onSaved:load});};
   $("#iClothingVariants", el).onclick = () => openClothingVariants(load);
