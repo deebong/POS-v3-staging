@@ -1,4 +1,4 @@
-import { printQuoteDocument } from "./quote-document.js";
+import { printQuoteDocument } from "./quote-document.js?v=export31";
 import { calcTotals } from "./data/logic.js";
 const $=id=>document.getElementById(id);
 const fmt=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:quote?.currency||"INR",maximumFractionDigits:2}).format(n);
