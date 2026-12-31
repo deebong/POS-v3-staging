@@ -1,6 +1,6 @@
 import { state } from "./store.js";
 import { esc, openModal, toast } from "./ui.js";
-import { storeThemes, offlineStoreHtml, downloadStoreHtml } from "./storefront-theme.js?v=export31b";
+import { storeThemes, offlineStoreHtml, downloadStoreHtml } from "./storefront-theme.js?v=export31d";
 
 export function mountShowroomStorefront(box){
   if(!globalThis.__MARVELS_SHOWROOM__)throw Error("Showroom only.");
@@ -10,17 +10,17 @@ export function mountShowroomStorefront(box){
 export function openShowroomStorefront(){
   if(!globalThis.__MARVELS_SHOWROOM__)throw Error("Showroom only.");
   let saved={};try{saved=JSON.parse(localStorage.getItem("showroom.storefront")||"{}");}catch{}
-  const products=state.products.filter(p=>p.isActive), valid=new Set(products.map(p=>Number(p.id)));
-  let chosen=new Set(Array.isArray(saved.ids)?saved.ids.filter(id=>valid.has(Number(id))).map(Number):valid);
+  const products=state.products.filter(p=>p.isActive), valid=new Set(products.map(p=>String(p.id)));
+  let chosen=new Set(Array.isArray(saved.ids)&&saved.ids.some(id=>valid.has(String(id)))?saved.ids.map(String).filter(id=>valid.has(id)):valid);
   let name=String(saved.name||state.settings.storeName||"Store").slice(0,80);
   let contact=String(saved.contact||""), email=String(saved.email||"");
   let theme=saved.theme||globalThis.__MARVELS_SHOWROOM__.industry||"grocery", html="";
   const modal=openModal({title:"Go Live · Storefront studio",sub:"Configure an export of this catalog. Orders in the exported showroom stay on the device.",size:"lg"});
-  const template=()=>fetch(new URL("../../storefront-v31.html",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
+  const template=()=>fetch(new URL("../../storefront.html?v=export31b",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
   async function build(){
     if(!name.trim()||!chosen.size)throw Error("Enter a store name and select products.");
     const source=await template();
-    html=offlineStoreHtml(source,{name,contact,email,industry:theme,products:products.filter(p=>chosen.has(Number(p.id)))});
+    html=offlineStoreHtml(source,{name,contact,email,industry:theme,products:products.filter(p=>chosen.has(String(p.id)))});
     try{localStorage.setItem("showroom.storefront",JSON.stringify({name,contact,email,theme,ids:[...chosen]}));}catch{}
     return html;
   }
@@ -40,8 +40,8 @@ export function openShowroomStorefront(){
       list.replaceChildren();
       for(const p of matches.slice(0,80)){
         const label=document.createElement("label"), input=document.createElement("input");
-        input.type="checkbox";input.checked=chosen.has(Number(p.id));
-        input.onchange=()=>{input.checked?chosen.add(Number(p.id)):chosen.delete(Number(p.id));count();};
+        input.type="checkbox";input.checked=chosen.has(String(p.id));
+        input.onchange=()=>{input.checked?chosen.add(String(p.id)):chosen.delete(String(p.id));count();};
         label.append(input,document.createTextNode(" "+p.name));list.append(label);
       }
       if(matches.length>80){const note=document.createElement("p");note.textContent="Search to narrow the remaining products.";list.append(note);}
