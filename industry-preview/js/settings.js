@@ -4,8 +4,8 @@ import { mountBillGatewaySettings } from "./bill-gateway-settings.js";
 import { isDirectUrl } from "./data/direct-config.js";
 // Settings: data storage & sync mode, offline/PWA, backups, store profile, receipt preview
 import { mountPluginSettings } from "./delivery-ui.js";
-import { mountWhatsAppPanel } from "./storefront-ui.js?v=export31b";
-import { mountStorefront } from "./storefront-ui.js?v=export31b";
+import { mountWhatsAppPanel } from "./storefront-ui.js?v=export31c";
+import { mountStorefront } from "./storefront-ui.js?v=export31c";
 import { exportLogoData } from "./invoice-logo.js";
 import { backend, currentStatus, getConfig, getDevice, saveConfig, setDeviceCode } from "./data/backend.js";
 import {
