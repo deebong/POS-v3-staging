@@ -10,7 +10,7 @@ export function mountStorefront(root) {
   const box=root.querySelector("#storefrontPanel");
   if (!box) return;
   if (globalThis.__MARVELS_SHOWROOM__) {
-    import('./showroom-storefront.js?v=export31b').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
+    import('./showroom-storefront.js?v=export31c').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
     return;
   }
   const cfg=getConfig();
@@ -105,7 +105,7 @@ export function mountStorefront(root) {
     design.onchange=()=>{try{localStorage.setItem("storefront.design",design.value);}catch{}};
     async function storefrontHtml(){
       if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.url))throw Error("Invalid Apps Script URL.");
-      const res=await fetch(new URL("../../storefront.html?v=export31b",import.meta.url));
+      const res=await fetch(new URL("../../storefront-v31.html",import.meta.url));
       if(!res.ok)throw Error("Could not load storefront template.");
       return applyStoreTheme((await res.text()).replace("__POS_ENDPOINT__",cfg.url),design.value);
     }
