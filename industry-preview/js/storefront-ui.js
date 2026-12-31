@@ -1,3 +1,4 @@
+import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js";
 import { getConfig } from "./data/backend.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { state, lookupInvoice } from "./store.js";
@@ -9,7 +10,7 @@ export function mountStorefront(root) {
   const box=root.querySelector("#storefrontPanel");
   if (!box) return;
   if (globalThis.__MARVELS_SHOWROOM__) {
-    import('./showroom-storefront.js').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
+    import('./showroom-storefront.js?v=export31').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
     return;
   }
   const cfg=getConfig();
@@ -39,7 +40,7 @@ export function mountStorefront(root) {
       <button class="btn btn-primary">Save store settings</button></form>
       <p class="muted">Download the storefront and upload it as index.html to your web host. The store reads current products from your connected sheet. Orders require review and billing in POS.</p>
       <p class="muted">Customer sign-in requires running setupCustomerPortal in Apps Script and redeploying. Register a unique customer email in POS first. Link the completed POS invoice to a verified online order to update its receipt and loyalty balance.</p>
-      <button class="btn btn-outline" id="downloadShop">Download index.html</button>
+      <label>Storefront design <select class="select" id="storeDesign"><option value="grocery">Market</option><option value="oil">Mill</option><option value="cosmetics">Atelier</option><option value="clothing">Runway</option><option value="drone">Flight</option><option value="computer">Hardware</option><option value="wholesale">Trade</option><option value="refurbished">Systems</option><option value="restaurant">Table</option><option value="dailymart">DailyMart</option><option value="villagefresh">VillageFresh</option></select></label><div class="actions"><button class="btn btn-outline" id="previewShop">Preview storefront</button> <button class="btn btn-outline" id="downloadShop">Download index.html</button></div>
       <h4>Online order requests</h4><button class="btn btn-outline" id="refreshShop">Refresh orders</button>
       <div class="pro-orders">${current.orders.map(o=>`<div class="pro-order"><b>${esc(o.id)} · ${esc(o.status)}</b>
        <p>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}</p>
@@ -99,15 +100,25 @@ export function mountStorefront(root) {
       catch(err){toast(err.message,"error");}
     };
     box.querySelector("#refreshShop").onclick=()=>load().catch(err=>toast(err.message,"error"));
-    box.querySelector("#downloadShop").onclick=async ()=>{
-      try {
-        if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.url)) throw Error("Invalid Apps Script URL.");
-        const res=await fetch(new URL("../storefront.html",import.meta.url));
-        if(!res.ok) throw Error("Could not load storefront template.");
-        const html=(await res.text()).replace("__POS_ENDPOINT__",cfg.url);
-        const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
-        const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-      } catch(err){toast(err.message,"error");}
+    const design=box.querySelector("#storeDesign");
+    try{design.value=localStorage.getItem("storefront.design")||"grocery";}catch{}
+    design.onchange=()=>{try{localStorage.setItem("storefront.design",design.value);}catch{}};
+    async function storefrontHtml(){
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.url))throw Error("Invalid Apps Script URL.");
+      const res=await fetch(new URL("../../storefront.html",import.meta.url));
+      if(!res.ok)throw Error("Could not load storefront template.");
+      return applyStoreTheme((await res.text()).replace("__POS_ENDPOINT__",cfg.url),design.value);
+    }
+    box.querySelector("#downloadShop").onclick=async()=>{
+      try{downloadStoreHtml(await storefrontHtml());}catch(err){toast(err.message,"error");}
+    };
+    box.querySelector("#previewShop").onclick=async()=>{
+      const win=window.open("about:blank","_blank");
+      if(!win)return toast("Allow pop-ups to preview the storefront.","warn");
+      win.opener=null;
+      try{const url=URL.createObjectURL(new Blob([await storefrontHtml()],{type:"text/html"}));
+        win.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }catch(err){win.close();toast(err.message,"error");}
     };
     box.querySelectorAll("[data-prepare-quote]").forEach(b=>b.onclick=()=>{
       const order=current.orders.find(o=>o.id===b.dataset.prepareQuote);
@@ -168,3 +179,4 @@ export function mountWhatsAppPanel(root) {
   box.textContent="Loading WhatsApp receipt queue…";
   load().catch(e=>{box.textContent=e.message;});
 }
+
