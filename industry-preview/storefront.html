@@ -31,17 +31,44 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 @media(max-width:1000px){.layout{grid-template-columns:165px minmax(0,1fr) 260px}aside,main{padding:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}}
 @media(max-width:760px){header{height:60px;padding:0 14px}.layout{display:block;min-height:calc(100vh - 60px)}.categories{border:0;padding:10px 12px}.categories h2{display:none}#categoryList{display:flex;overflow:auto;gap:6px}#categoryList button{white-space:nowrap;border:1px solid var(--line)}.cart{display:none;position:fixed;z-index:5;top:60px;right:0;width:min(340px,100%);max-height:calc(100vh - 60px);box-shadow:0 8px 30px #17353733}.cart.open{display:block}.mobileCart{display:block}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{flex-wrap:wrap}.toolbar input{flex-basis:55%}}
 [hidden]{display:none!important}.accountActions{display:flex;gap:8px;flex-wrap:wrap}.accountRow{padding:10px 0;border-bottom:1px solid var(--line)}
+
+/* Keep navigation and the category rail in view while the catalog scrolls. */
+.categories{align-self:start;position:sticky;top:76px;max-height:calc(100dvh - 76px);overflow-y:auto}
+.shop-header a{color:var(--dark);text-decoration:none}
+.shop-nav{display:flex;align-items:center;gap:18px;margin-left:auto;font-size:14px;font-weight:650}
+.shop-nav a{padding:8px 0;border-bottom:2px solid transparent}.shop-nav a:hover{border-color:var(--brand)}
+#catalog,#categories{scroll-margin-top:80px}
+@media(max-width:760px){.shop-nav{display:none}}.shop-header-actions{display:flex;align-items:center;gap:8px}
+.shop-header-actions a,.shop-header-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:white;font-weight:650;font-size:13px}
+.shop-icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.search-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:white;padding-left:12px}
+.search-wrap input{border:0;background:transparent;min-width:0}.search-wrap:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.search-wrap input:focus-visible{outline:0}.shop-header-actions button,.shop-header-actions a,#categoryList button,.card .primary{transition:background .16s ease,transform .16s ease,box-shadow .16s ease}
+.shop-header-actions button:hover,.shop-header-actions a:hover,#categoryList button:hover{background:var(--bg)}
+.card .primary:hover{transform:translateY(-2px);box-shadow:0 4px 12px var(--line)}
+#menuToggle{display:none}.photo img{object-fit:contain;background:white}.photo .photo-missing{font-size:12px;color:var(--muted);text-align:center;padding:8px}
+@media(max-width:760px){
+ .categories{position:sticky;top:60px;z-index:2;max-height:none;overflow:visible;background:white;border-bottom:1px solid var(--line)}
+ .categories:not(.expanded) #categoryList{display:none}.categories.expanded h2{display:block;margin:0 0 8px}
+ .categories.expanded #categoryList{display:grid;max-height:45vh;overflow:auto}
+ #menuToggle{display:inline-flex}.shop-header-actions{gap:5px}.shop-header-actions a,.shop-header-actions button{padding:8px}
+ .toolbar .search-wrap{flex-basis:55%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.shop-brand{display:flex;align-items:center;gap:10px;min-width:0}.shop-mark{width:30px;height:30px;background:var(--brand);border-radius:9px;flex:none}.shop-brand h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shop-header{gap:14px}.shop-header-actions{flex:none}.shop-header-actions #cartJump{display:inline-flex}
+@media(max-width:760px){.shop-header{gap:6px}.shop-brand h1{font-size:1.05rem}.shop-mark{width:22px;height:22px}.shop-header-actions span{font-size:0}.shop-header-actions #cartCount{font-size:12px}.shop-header-actions #accountButton{font-size:11px;padding:7px}.shop-header-actions #shopContact span{display:none}.categories{top:60px}.shop-header-actions button,.shop-header-actions a{padding:7px}.shop-icon{width:17px;height:17px}}
 </style>
 </head>
 <body>
-<header><h1 id="title">Store</h1><button id="cartJump" class="mobileCart">Cart (0)</button><button id="accountButton" hidden>Customer sign-in</button></header>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="icon-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="icon-chat" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.5-4.6A9 9 0 1 1 21 11.5Z"/><path d="M9 8c0 4 3 7 7 7"/></symbol><symbol id="icon-cart" viewBox="0 0 24 24"><path d="M2 4h3l2 12h12l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol></svg>
+<header class="shop-header"><div class="shop-brand"><span class="shop-mark" aria-hidden="true"></span><h1 id="title">Store</h1></div><nav class="shop-nav" aria-label="Store navigation"><a href="#catalog">Shop</a><a href="#categories">Categories</a></nav><div class="shop-header-actions"><button id="menuToggle" type="button" aria-label="Browse categories" aria-expanded="false"><svg class="shop-icon" aria-hidden="true"><use href="#icon-menu"/></svg></button><a id="shopContact" target="_blank" rel="noopener noreferrer" hidden><svg class="shop-icon" aria-hidden="true"><use href="#icon-chat"/></svg><span>WhatsApp</span></a><button id="cartJump" type="button" aria-label="Open cart"><svg class="shop-icon" aria-hidden="true"><use href="#icon-cart"/></svg><span id="cartCount">Cart (0)</span></button><button id="accountButton" hidden>Customer sign-in</button></div></header>
 <div class="layout">
-<aside class="categories"><h2>Categories</h2><nav id="categoryList" aria-label="Product categories"></nav></aside>
-<main><div class="toolbar"><input id="search" type="search" placeholder="Search products" aria-label="Search products">
+<aside class="categories" id="categories"><h2>Categories</h2><nav id="categoryList" aria-label="Product categories"></nav></aside>
+<main><div class="toolbar"><div class="search-wrap"><svg class="shop-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="search" type="search" placeholder="Search products" aria-label="Search products"></div>
 <select id="sort" aria-label="Sort products"><option value="default">Recommended</option><option value="name">Name</option><option value="low">Price: low first</option><option value="high">Price: high first</option></select></div>
 <p id="message" role="status">Loading catalog...</p><div class="grid" id="catalog"></div></main>
 <aside class="cart" id="cartPanel"><div class="line"><h2>Your cart</h2><button id="closeCart" class="mobileCart">Close</button></div>
-<div id="lines"></div><div class="summary"><div class="line"><b>Goods total</b><b id="total">₹0.00</b></div>
+<div id="lines"></div><div class="summary"><div class="line"><b>Goods total</b><b id="total">?0.00</b></div>
 <p class="muted">Delivery charges and final payment are confirmed by the store.</p></div>
 <button id="checkout" class="primary" disabled>Request checkout</button><button id="requestQuote" disabled style="width:100%;margin-top:8px">Request price quote</button></aside>
 </div>
@@ -110,10 +137,11 @@ function render(){
   controls.append(step,el('b',money(p.price*qty)));row.append(controls);lines.append(row);
  }
  if(!count)lines.append(el('p','Your cart is empty.','muted'));
- $('total').textContent=money(total);$('cartJump').textContent='Cart ('+count+')';
+ $('total').textContent=money(total);$('cartCount').textContent='Cart ('+count+')';
  $('checkout').disabled=!count;$('requestQuote').disabled=!count;$('submit').disabled=!count;
 }
 $('search').oninput=render;$('sort').onchange=render;
+$('menuToggle').onclick=()=>{const rail=document.querySelector('.categories');const open=rail.classList.toggle('expanded');$('menuToggle').setAttribute('aria-expanded',String(open));};
 $('cartJump').onclick=()=>$('cartPanel').classList.add('open');
 $('closeCart').onclick=()=>$('cartPanel').classList.remove('open');
 function orderSummary(target){

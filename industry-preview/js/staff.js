@@ -1,3 +1,4 @@
+import { demoIdentity } from "./data/demo-identities.js";
 // Staff / User Management — local-first operator directory and session identity.
 // Staff records are kept in IndexedDB so the POS can identify the operator offline.
 // PINs are stored only as PBKDF2 hashes; plaintext PINs are never persisted.
@@ -117,7 +118,11 @@ async function verifyPin(user, pin) {
 
 export function activeUsers() { return users.filter(u => u.active); }
 function getUser(id) { return users.find(u => u.id === id) || null; }
-export function currentStaff() { return getUser(currentId) || null; }
+export function currentStaff() {
+  const user = getUser(currentId) || null;
+  const demo = window.__MARVELS_SHOWROOM__;
+  return user && demo && user.name === "Demo operator" ? { ...user, name: demoIdentity(demo.industry).operator } : user;
+}
 export function can(permission, user = currentStaff()) { return !!user && (ROLES[normalizeRole(user.role)]?.permissions || []).includes(permission); }
 export function permissionLabel(role) { return ROLES[normalizeRole(role)]?.label || "Cashier"; }
 
@@ -210,7 +215,7 @@ export async function initShowroomStaff() {
   if (admin) { currentId = admin.id; await persistSession(); return; }
   if (activeUsers().length) throw new Error("Reset this demo session to continue.");
   const random = crypto.getRandomValues(new Uint32Array(1))[0];
-  await provisionInitialAdmin({name:"Demo operator", username:"demo", pin:String(100000 + random % 900000)});
+  await provisionInitialAdmin({name:demoIdentity(window.__MARVELS_SHOWROOM__.industry).operator, username:"demo", pin:String(100000 + random % 900000)});
 }
 
 export async function adoptServerStaff(serverUser, pin) {

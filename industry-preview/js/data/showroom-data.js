@@ -1,3 +1,4 @@
+import { demoIdentity } from "./demo-identities.js";
 import { buildDemoDb } from './sample.js';
 import { cosmeticsCatalog } from './cosmetics-catalog.js';
 import { clothingCatalog } from './clothing-catalog.js';
@@ -150,7 +151,7 @@ export function buildIndustryShowroom(industry) {
     unit:'pc', price, cost:Math.round(price*.72), taxRate:0, stock: serialized?1:i===10 ? 4 : 25+i*3,
     reorderLevel:8, isActive:true, emoji:industry==='restaurant'?'🍽️':industry==='grocery'?'🛒':'📦', imageUrl:imageUrl||''
   };});
-  const db=buildDemoDb({products, settings:{storeName:brands[industry],brandTagline:c.name,productImageMode:'photo',themeColor:palettes[industry],
+  const db=buildDemoDb({products, settings:{storeName:brands[industry],brandTagline:demoIdentity(industry).tagline,productImageMode:'photo',themeColor:palettes[industry],
     pluginTableService:JSON.stringify({enabled:industry==='restaurant',tables:industry==='restaurant'?['Table 1','Table 2','Table 3','Table 4']:[],menuCategories:industry==='restaurant'?[...new Set(products.map(p=>p.category))]:[]}),
     industryClothingEnabled:industry==='clothing'?'true':'false',
     industryComputerEnabled:['computer','wholesale','refurbished'].includes(industry)?'true':'false'}});

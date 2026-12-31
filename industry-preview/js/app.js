@@ -1,3 +1,4 @@
+import { demoIdentity } from "./data/demo-identities.js";
 // App bootstrap: hash router, shell, sync status, PWA, single-window guard, global scanner
 import { backend, currentStatus, getConfig } from "./data/backend.js";
 import { initFolderBackup } from "./data/folder-backup.js";
@@ -155,7 +156,7 @@ function renderBrandLogo() {
   $("#brandName").textContent = state.settings.storeName || "Marvels POS";
   const sub = $("#brandSub");
   if (sub) {
-    const tagline = String(state.settings.brandTagline ?? "").trim();
+    const tagline = window.__MARVELS_SHOWROOM__ ? demoIdentity(window.__MARVELS_SHOWROOM__.industry).tagline : String(state.settings.brandTagline ?? "").trim();
     sub.textContent = tagline;
     sub.hidden = !tagline;
   }

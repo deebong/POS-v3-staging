@@ -7,3 +7,5 @@
 @media(max-width:1100px){.showroom-toolbar .showroom-source{display:none}}
 @media(max-width:760px){.showroom-toolbar{gap:5px;margin-left:5px}.showroom-toolbar .showroom-label{display:none}.showroom-toolbar .btn{min-height:31px;padding:6px 8px;font-size:11px}.showroom-toolbar .demo-workbook::before{content:"Sheets"}.showroom-toolbar .demo-workbook{font-size:0}.showroom-toolbar .demo-workbook::before{font-size:11px}.showroom-toolbar .demo-reset{font-size:0}.showroom-toolbar .demo-reset::before{content:"Reset";font-size:11px}}
 @media(max-width:540px){.showroom-toolbar .demo-reset{display:none}.showroom-toolbar .all-demos{max-width:62px;overflow:hidden;text-overflow:ellipsis}}
+
+.showroom-restored-notice{position:fixed;z-index:1000;right:16px;bottom:16px;padding:12px 18px;border:1px solid #a8d9c2;border-radius:12px;background:#e6f7ef;color:#14583c;box-shadow:0 5px 20px #143a2626;font-weight:600;max-width:calc(100vw - 32px)}

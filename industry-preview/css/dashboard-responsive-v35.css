@@ -1,0 +1,78 @@
+/* Dashboard sizing follows the available workspace, including a docked sidebar. */
+.dashboard-layout { container-type: inline-size; min-width: 0; }
+.dashboard-layout > *, .dashboard-layout .card, .dashboard-layout .card-body,
+.dashboard-layout .grow, .dashboard-layout .stat { min-width: 0; }
+.dashboard-layout .card-head { flex-wrap: wrap; }
+.dashboard-layout .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; }
+.dashboard-layout .stat-foot { display: block; line-height: 1.5; }
+.dashboard-layout .delta { white-space: nowrap; margin-right: 4px; vertical-align: middle; }
+.dashboard-layout .grid-2-1 { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.dashboard-layout .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dashboard-layout .profit-periods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dashboard-layout .profit-periods > div { min-width: 0; }
+.dashboard-layout .profit-periods b { overflow-wrap: anywhere; }
+.dashboard-layout .chart-cols { gap: clamp(5px, 2cqw, 14px); }
+.dashboard-layout .chart-tip { max-width: min(180px, 75cqw); white-space: normal; }
+.dashboard-layout .chart-col:nth-child(-n+2) .chart-tip {
+  left: 0; right: auto; transform: translateY(-6px);
+}
+.dashboard-layout .chart-col:nth-last-child(-n+2) .chart-tip {
+  left: auto; right: 0; transform: translateY(-6px);
+}
+.dashboard-layout .legend { min-width: 0; max-width: 100%; }
+.dashboard-layout .legend-row .nm, .dashboard-layout .list-row .t { overflow-wrap: anywhere; }
+.dashboard-layout .list-row { min-width: 0; }
+
+@container (max-width: 940px) {
+  .dashboard-layout .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .dashboard-layout .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-layout .grid-3 > :last-child { grid-column: 1 / -1; }
+}
+@container (max-width: 790px) {
+  .dashboard-layout .grid-2-1 { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 570px) {
+  .dashboard-layout .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-layout .grid-3 > :last-child { grid-column: auto; }
+  .dashboard-layout .stat-grid { gap: 10px !important; }
+  .dashboard-layout .stat { padding: 12px !important; gap: 8px; }
+  .dashboard-layout .stat-top { gap: 6px; flex-wrap: wrap; }
+  .dashboard-layout .stat-value { font-size: clamp(17px, 5cqw, 23px) !important; overflow-wrap: anywhere; }
+  .dashboard-layout .stat-foot { font-size: 11px; }
+  .dashboard-layout .profit-periods > div { padding: 12px 8px; }
+  .dashboard-layout .profit-periods b { font-size: clamp(14px, 4cqw, 20px); }
+  .dashboard-layout .donut-wrap { gap: 14px; }
+  .dashboard-layout .legend { flex-basis: 100%; }
+  .dashboard-layout .legend-row { column-gap: 6px; }
+  .dashboard-layout .page-head .actions { display: flex; flex-wrap: wrap; }
+  .dashboard-layout .page-head .actions > .btn { flex: 1 1 120px; width: auto; }
+  .dashboard-layout .list-row { flex-wrap: wrap; }
+}
+@container (max-width: 320px) {
+  .dashboard-layout .stat-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .dashboard-layout .profit-periods { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Keep the page title and essential controls visible when demo tools are present. */
+@media (max-width: 1000px) {
+  .topbar { min-width: 0; height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+  .topbar .title-wrap { flex: 1 1 80px; min-width: 0; }
+  .topbar .title-wrap h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .spacer, .topbar .clock { display: none; }
+  .topbar > button, .topbar .dock-top { flex: 0 0 auto; }
+  .topbar #globalScan { width: 44px; height: 44px; padding: 0; font-size: 0; gap: 0; justify-content: center; }
+  .topbar .showroom-toolbar {
+    order: 10; flex: 1 0 100%; min-width: 0; max-width: 100%;
+    margin: 0; gap: 6px; flex-wrap: wrap; white-space: normal;
+  }
+  .topbar .showroom-toolbar .showroom-label { display: none; }
+  .topbar .showroom-toolbar .btn { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+  .main, .view { min-width: 0; }
+}
+@media (max-width: 760px) {
+  .topbar .title-wrap { display: block; }
+  .topbar .title-wrap h1 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-layout .chart-bar { animation: none; }
+}
