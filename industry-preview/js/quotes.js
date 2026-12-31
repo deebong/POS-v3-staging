@@ -1,10 +1,12 @@
-import { quoteDocument, printQuoteDocument } from "./quote-document.js";
+import { quoteDocument, printQuoteDocument, quoteText, downloadQuoteDoc } from "./quote-document.js?v=export31";
+import { state } from "./store.js";
+import { bindDigits } from "./digits.js";
 import { getConfig } from "./data/backend.js";
 import { isDirectUrl } from "./data/direct-config.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { ensureOnlineStaffAuth } from "./staff.js";
 import { backend } from "./data/backend.js";
-import { showroomQuote } from "./data/showroom-quotes.js";
+import { showroomQuote } from "./data/showroom-quotes.js?v=export31";
 import { esc, money, openModal, toast, confirmDialog } from "./ui.js";
 
 const token = () => "qt-" + Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,"0")).join("");
@@ -24,7 +26,7 @@ async function request(operation, payload={}) {
   return client.request("quoteManage",data,{retries:0,timeoutMs:45000});
 }
 function shareUrl(url, t) {
-  const page=new URL("./quote.html",location.href);
+  const page=new URL("../quote.html",import.meta.url);
   const bytes=new TextEncoder().encode(JSON.stringify({url,token:t}));
   page.hash=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   return page.href;
@@ -37,34 +39,42 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast("Quote link copied."); }
   catch { toast("Select and copy the link shown above.","warn"); }
 }
-export function openQuoteDraft({items,discount,customerName}) {
+export function openQuoteDraft({items,discount,customerName,customerPhone,customerAddress}) {
   let cfg;
   try { cfg=api(); } catch(e) { return toast(e.message,"warn"); }
   if(!items.length) return toast("Add items before creating a quote.","warn");
+  const supplyField=String(state.settings.taxLabel).toUpperCase()==="GST"
+    ? '<label>GST supply type<select class="select" data-supply><option value="">Unclassified</option><option value="intra">Intra-state (CGST + SGST)</option><option value="inter">Inter-state (IGST)</option></select></label>' : "";
   const m=openModal({title:"Create price quotation",sub:"No payment or stock movement is recorded.",size:"lg",
     body:`<label>Customer name (optional)<input class="input" data-name maxlength="80" value="${esc(customerName||"")}"></label>
-    <p class="muted">The server confirms current prices and taxes. Quotes expire after 15 days.</p>`,
+    <label>Customer phone (optional)<input class="input" data-phone inputmode="numeric" maxlength="15" value="${esc(String(customerPhone||"").replace(/\D/g,"").slice(0,15))}"></label>
+    <label>Customer address (optional)<textarea class="input" data-address maxlength="300">${esc(customerAddress||"")}</textarea></label>
+    ${supplyField}<p class="muted">Current prices and taxes are confirmed when the quote is created. Quotes expire after 15 days.</p>`,
     footer:'<button class="btn btn-outline" data-cancel>Cancel</button><button class="btn btn-primary" data-create>Create quote</button>'});
   const t=token(), b=m.$("[data-create]");
+  bindDigits(m.$("[data-phone]"),()=>{});
+  if(supplyField) m.$("[data-supply]").value=state.settings.gstSupplyDefault||"";
   m.$("[data-cancel]").onclick=()=>m.close();
   b.onclick=async()=>{
     b.disabled=true;
     try {
       const r=await request("create",{token:t,items,customerName:m.$("[data-name]").value,
-        discountType:discount.type,discountValue:discount.value});
-      if(window.__MARVELS_SHOWROOM__) {
-        m.body.innerHTML=paper(r.quote)+'<p class="muted">Demo quote saved in this browser. Customer sharing requires a connected store.</p>';
-        m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-primary" data-close>Done</button>';
-        m.$("[data-print]").onclick=()=>printPaper(r.quote);
-        m.$("[data-close]").onclick=()=>m.close();
-        return;
-      }
-      const link=shareUrl(cfg.url,t);
-      m.body.innerHTML=paper(r.quote)+`<label>Customer link<input class="input" readonly data-link value="${esc(link)}"></label>`;
-      m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-outline" data-copy>Copy link</button><button class="btn btn-primary" data-wa>Share on WhatsApp</button>';
-      m.$("[data-print]").onclick=()=>printPaper(r.quote);
-      m.$("[data-copy]").onclick=()=>copy(link);
-      m.$("[data-wa]").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent("Price quotation "+r.id+"\n"+link),"_blank","noopener");
+        customerPhone:m.$("[data-phone]").value,customerAddress:m.$("[data-address]").value,
+        gstSupply:m.$("[data-supply]")?.value||"",discountType:discount.type,discountValue:discount.value});
+      const q={...r.quote,customerName:m.$("[data-name]").value,customerPhone:m.$("[data-phone]").value,
+        customerAddress:m.$("[data-address]").value,createdAt:r.quote.createdAt||new Date().toISOString(),
+        storeDetails:r.quote.storeDetails||{address:state.settings.address,phone:state.settings.phone,taxId:state.settings.taxId}};
+      const link=window.__MARVELS_SHOWROOM__?"":shareUrl(cfg.url,t);
+      m.body.innerHTML=paper(q)+(link?`<label>Customer link<input class="input" readonly data-link value="${esc(link)}"></label>`:"");
+      m.foot.innerHTML='<button class="btn btn-outline" data-print>Print / PDF</button><button class="btn btn-outline" data-doc>Download DOC</button><button class="btn btn-outline" data-wa>WhatsApp</button><button class="btn btn-outline" data-tg>Telegram</button><button class="btn btn-outline" data-email>Email</button><button class="btn btn-outline" data-text>Copy text</button><button class="btn btn-primary" data-close>Done</button>';
+      m.$("[data-print]").onclick=()=>printPaper(q);
+      m.$("[data-doc]").onclick=()=>downloadQuoteDoc(q);
+      const text=()=>quoteText(q)+(link?String.fromCharCode(10)+link:"");
+      m.$("[data-wa]").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(text()),"_blank","noopener,noreferrer");
+      m.$("[data-tg]").onclick=()=>window.open("https://t.me/share/url?url="+encodeURIComponent(link||location.origin)+"&text="+encodeURIComponent(quoteText(q)),"_blank","noopener,noreferrer");
+      m.$("[data-email]").onclick=()=>{location.href="mailto:?subject="+encodeURIComponent("Price quotation "+q.id)+"&body="+encodeURIComponent(text());};
+      m.$("[data-text]").onclick=async()=>{try{await navigator.clipboard.writeText(text());toast("Quotation text copied.");}catch{toast("Copy is unavailable in this browser.","warn");}};
+      m.$("[data-close]").onclick=()=>m.close();
     } catch(e) { toast(e.message,"error"); b.disabled=false; }
   };
 }
@@ -106,5 +116,6 @@ export async function openQuoteList(loadCart) {
   }
   await draw();
 }
+
 
 
