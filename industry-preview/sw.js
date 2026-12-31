@@ -1,12 +1,12 @@
 /* Marvels POS service worker — makes the app installable and lets it start with no internet.
  * App files are pre-cached ("app shell"); your data lives in IndexedDB, not here.
  * Bump VERSION whenever any app-shell file changes. Updates are activated automatically. */
-const VERSION = "marvels-visit-v38";
+const VERSION = "marvels-visit-v39";
 const CACHE = `marvels-pos-${VERSION}`;
 const FONT_CACHE = "marvels-pos-fonts";
 const IMG_CACHE = "marvels-pos-images";
 const ASSETS = [
-  "showroom/index.html", "js/showroom-boot-v38.js", "js/data/demo-identities.js", "js/showroom-boot.js", "js/showroom-boot-v23.js", "js/quote-document.js", "css/quote-document.css", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/cosmetics-catalog.js", "js/data/clothing-catalog.js", "js/data/computer-catalog.js", "js/data/wholesale-catalog.js", "js/data/restaurant-catalog.js", "js/data/oil-catalog.js", "js/data/drone-catalog.js", "js/data/grocery-catalog.js", "js/data/refurbished-catalog.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
+  "showroom/index.html", "js/showroom-boot-v38.js", "js/showroom-boot-v39.js", "js/showroom-storefront-v39.js", "js/data/demo-identities.js", "js/showroom-boot.js", "js/showroom-boot-v23.js", "js/quote-document.js", "css/quote-document.css", "js/showroom-sheets.js", "js/data/showroom-data.js", "js/data/cosmetics-catalog.js", "js/data/clothing-catalog.js", "js/data/computer-catalog.js", "js/data/wholesale-catalog.js", "js/data/restaurant-catalog.js", "js/data/oil-catalog.js", "js/data/drone-catalog.js", "js/data/grocery-catalog.js", "js/data/refurbished-catalog.js", "js/data/showroom-restaurant.js", "js/data/showroom-quotes.js",
   "js/kitchen-print.js", "css/kitchen-print.css",
   "js/pro-settings-editors.js", "css/pro-settings-editors.css",
   "js/restaurant-kitchen.js", "css/restaurant-kitchen.css",

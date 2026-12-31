@@ -144,7 +144,11 @@ export const showroomMeta = Object.fromEntries(Object.entries(catalogues).map(([
 export function buildIndustryShowroom(industry) {
   const c = catalogues[industry];
   if (!c) throw new Error('Unknown demo industry.');
-  const products=c.rows.map(([category,name,price,imageUrl],i)=>{
+  // DailyMart starts with the existing, paired grocery photographs. Remaining
+  // illustrative entries have no photo until an accurately matched one is supplied.
+  const photoRows=industry==='dailymart' ? groceryCatalog.filter(r=>r[3] && r[1].length<=120).slice(0,120) : [];
+  const rows=photoRows.length ? [...photoRows,...c.rows.slice(photoRows.length)] : c.rows;
+  const products=rows.map(([category,name,price,imageUrl],i)=>{
     const serialized=['computer','refurbished'].includes(industry) && [0,1].includes(i);
     const sku='DEMO-'+industry.toUpperCase()+'-'+String(i+1).padStart(3,'0');
     return {sku, name, category, deviceSerial:serialized?sku:'',warrantyMonths:serialized?12:0,
