@@ -127,6 +127,7 @@ function render(){
  }
  const q=$('search').value.trim().toLowerCase(), sort=$('sort').value;
  const shown=products.filter(p=>(category===null||(p.category||'Other')===category)&&((p.name+' '+(p.category||'')).toLowerCase().includes(q)));
+ if(sort==='default')shown.sort((a,b)=>Number(!!b.imageUrl)-Number(!!a.imageUrl));
  if(sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name));
  if(sort==='low')shown.sort((a,b)=>a.price-b.price);
  if(sort==='high')shown.sort((a,b)=>b.price-a.price);
