@@ -1,4 +1,4 @@
-import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js?v=export31b";
+import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js?v=export31d";
 import { getConfig } from "./data/backend.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { state, lookupInvoice } from "./store.js";
@@ -10,7 +10,7 @@ export function mountStorefront(root) {
   const box=root.querySelector("#storefrontPanel");
   if (!box) return;
   if (globalThis.__MARVELS_SHOWROOM__) {
-    import('./showroom-storefront.js?v=export31c').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
+    import('./showroom-storefront.js?v=export31d').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
     return;
   }
   const cfg=getConfig();
