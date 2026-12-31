@@ -1,4 +1,5 @@
-import { openQuoteDraft, openQuoteList } from "./quotes.js?v=quote23";
+import { bindDigits } from "./digits.js";
+import { openQuoteDraft, openQuoteList } from "./quotes.js?v=export31";
 import { openKitchenPrint } from "./kitchen-print.js";
 import { splitPlan } from "./data/split-billing.js";
 import { createSplitDraft, splitEditorHtml, updateSplitPreview, applySplitField } from "./split-payment-ui.js";
@@ -674,7 +675,7 @@ function loadQuoteCart(items,quote) {
   if(S.tableOrder || cartItems().length) {toast("Clear or hold the current order first.","warn");return false;}
   const lines=[];
   for(const item of items) {
-    const p=productById(Number(item.id));
+    const p=productById(Number(item.id??item.productId));
     if(!p || !p.isActive || !Number.isFinite(Number(item.qty)) || item.qty<=0 || availableStock(p)<item.qty) {
       toast("An item is unavailable. Refresh inventory before billing.","warn");return false;
     }
@@ -682,7 +683,7 @@ function loadQuoteCart(items,quote) {
   }
   if(!lines.length)return false;
   S.cart=lines; S.discount={type:"none",value:0};
-  S.customer={name:quote.response?.name||quote.customerName||"",phone:quote.response?.phone||quote.customerPhone||"",address:""};
+  S.customer={name:quote.response?.name||quote.customerName||"",phone:quote.response?.phone||quote.customerPhone||"",address:quote.customerAddress||""};
   persist();syncInputs();changed();
   toast("Loaded at current prices. Reapply any approved discount before charging.");
   return true;
@@ -855,7 +856,7 @@ export async function mount(el) {
       </div>
       <div class="cart-customer">
         <input class="input input-sm" id="custName" placeholder="Customer name (optional)" autocomplete="off" />
-        <input class="input input-sm" id="custPhone" placeholder="Phone" autocomplete="off" inputmode="tel" />
+        <input class="input input-sm" id="custPhone" placeholder="Phone" autocomplete="off" inputmode="numeric" maxlength="15" />
         <input class="input input-sm" id="custAddress" placeholder="Customer address (optional, for GST bills)" autocomplete="street-address" />
       </div>
       <div class="cart-lines" id="cartLines"></div>
@@ -921,7 +922,7 @@ export async function mount(el) {
   });
 
   $("#custName", el).addEventListener("input", (e) => { S.customer.name = e.target.value; persist(); renderTableBar(); });
-  $("#custPhone", el).addEventListener("input", e=>{ S.customer.phone=e.target.value; persist(); renderTableBar(); });
+  bindDigits($("#custPhone", el), value=>{ S.customer.phone=value; persist(); renderTableBar(); });
   $("#custPhone", el).addEventListener("input", debounce((e) => {
     S.customer.phone = e.target.value;
     const raw = e.target.value.replace(/\D/g, "");
@@ -1005,7 +1006,7 @@ export async function mount(el) {
       S.discountOpen = false;
       changed();
     } else if (e.target.closest("#btnQuote")) {
-      openQuoteDraft({items:S.cart.map(l=>({productId:l.productId,qty:l.qty})),discount:S.discount,customerName:S.customer.name});
+      openQuoteDraft({items:S.cart.map(l=>({productId:l.productId,sku:l.sku,qty:l.qty})),discount:S.discount,customerName:S.customer.name,customerPhone:S.customer.phone,customerAddress:S.customer.address});
     } else if (e.target.closest("#btnPay")) {
       openPayment();
     }
@@ -1054,5 +1055,6 @@ export function unmount() {
   if (root) root.classList.remove("view-pos");
   root = null;
 }
+
 
 
