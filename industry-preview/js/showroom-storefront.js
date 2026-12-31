@@ -16,7 +16,7 @@ export function openShowroomStorefront(){
   let contact=String(saved.contact||""), email=String(saved.email||"");
   let theme=saved.theme||globalThis.__MARVELS_SHOWROOM__.industry||"grocery", html="";
   const modal=openModal({title:"Go Live · Storefront studio",sub:"Configure an export of this catalog. Orders in the exported showroom stay on the device.",size:"lg"});
-  const template=()=>fetch(new URL("../../storefront.html?v=export31b",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
+  const template=()=>fetch(new URL("../../storefront-v31.html",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
   async function build(){
     if(!name.trim()||!chosen.size)throw Error("Enter a store name and select products.");
     const source=await template();
