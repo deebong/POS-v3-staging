@@ -1,4 +1,4 @@
-import { storeThemes, applyStoreTheme, downloadStoreHtml, embedStoreProductImages, withStoreSnapshot } from "./storefront-theme.js?v=quote42";
+import { storeThemes, applyStoreTheme, downloadStoreHtml, embedStoreProductImages, withStoreSnapshot } from "./storefront-theme.js?v=quote46";
 import { getConfig } from "./data/backend.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { state, lookupInvoice } from "./store.js";

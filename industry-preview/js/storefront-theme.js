@@ -41,9 +41,6 @@ export function applyStoreTheme(html,id="grocery"){
   .card,.photo{border-radius:var(--shape)}
   [data-store-design="cosmetics"] .store-intro,[data-store-design="clothing"] .store-intro{font-family:Georgia,serif;padding-block:36px}
   [data-store-design="clothing"] .card{border-bottom:1px solid var(--brand)}
-  [data-store-design="restaurant"] .grid{grid-template-columns:1fr}
-  [data-store-design="restaurant"] .card{display:grid;grid-template-columns:90px 1fr auto;align-items:center}
-  [data-store-design="restaurant"] .photo{height:76px}
   [data-store-design="oil"] .store-intro,[data-store-design="villagefresh"] .store-intro{background:var(--bg);color:var(--dark);border-bottom:2px solid var(--brand);font-family:Georgia,serif}
   [data-store-design="drone"] .store-intro,[data-store-design="computer"] .store-intro,[data-store-design="wholesale"] .store-intro,[data-store-design="refurbished"] .store-intro{font-family:Consolas,monospace;background:var(--dark);border-left:8px solid var(--brand)}
   [data-store-design="wholesale"] .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
@@ -51,7 +48,7 @@ export function applyStoreTheme(html,id="grocery"){
   [data-store-design="drone"] .photo{background:var(--bg);border:1px dashed var(--brand)}
   [data-store-design="computer"] .card{box-shadow:0 3px 0 var(--line)}
   [data-store-design="dailymart"] .store-intro{background:var(--brand)}
-  @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo{height:120px}.store-intro{padding:16px}[data-store-design="restaurant"] .grid{grid-template-columns:1fr}}</style>`;
+  @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo{height:120px}.store-intro{padding:16px}}</style>`;
   const finish=`<style id="storefront-finish">
   .shop-header{height:76px;display:flex;justify-content:space-between;gap:16px;padding:0 clamp(16px,4vw,64px);background:#fff;border:0;box-shadow:0 1px 0 var(--line)}
   .shop-brand,.shop-header-actions{display:flex;align-items:center;gap:12px;min-width:0}
@@ -125,7 +122,7 @@ async function api(action,data={}){
   const id="LOCAL-"+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   const row={id,requestId:data.requestId,kind:action,name:String(data.name||"").slice(0,80),phone:String(data.phone||"").slice(0,24),
     address:String(data.address||"").slice(0,300),email:String(data.email||"").slice(0,160),items:data.items,at:new Date().toISOString()};
-  rows.push(row);setTimeout(()=>showRequestSlip(row),0);
+  rows.push(row);if(action==="shopOrder")setTimeout(()=>showRequestSlip(row),0);
   offlineRequests=rows;try{localStorage.setItem(OFFLINE_STORE.key,JSON.stringify(rows));}catch{/* Sandboxed preview keeps requests in memory. */}
   return {orderId:id};
 }
@@ -134,7 +131,8 @@ async function api(action,data={}){
   if(start<0||end<0)throw Error("Storefront template is incompatible.");
   const content=(template.slice(0,start)+adapter+template.slice(end))
     .replace("Order request received","Order request prepared")
-    .replace("Quote request received. Reference ","Quote request prepared. Reference ")
+    .replace("Quote request submitted. Reference ","Quote request prepared locally. Reference ")
+    .replace("Request quote from store</button>","Save quote request locally</button>")
     .replace("The store will review your request and confirm availability and payment.","Share the request with the store to confirm availability and payment.");
   return applyStoreTheme(content,industry);
 }
@@ -147,7 +145,7 @@ export function downloadStoreHtml(html,name="store"){
 
 export function preparePublicProducts(products) {
  return products.filter(p=>p && p.isActive!==false && p.isActive!==0 && p.isActive!=="false").map(p=>({
-  id:Number(p.id),name:String(p.name||"").slice(0,120),category:String(p.category||"Other").slice(0,100),
+  id:Number(p.id),name:String(p.name||"").slice(0,120),sku:String(p.sku||"").slice(0,40),hsn:String(p.hsn||"").slice(0,8),category:String(p.category||"Other").slice(0,100),
   price:Number(p.price)||0,stock:Math.max(0,Number(p.stock)||0),unit:String(p.unit||"pc").slice(0,20),
   imageUrl:/^https:\/\//i.test(p.imageUrl||"")||/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p.imageUrl||"")?p.imageUrl:""
  })).filter(p=>Number.isFinite(p.id)&&p.name);

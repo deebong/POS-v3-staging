@@ -2502,7 +2502,7 @@ function shopCatalog_() {
   readTable_('Products').forEach(function(p) {
     if (!p.isActive || (!c.all && c.ids.indexOf(p.id) < 0)) return;
     var stock = shopSellableStock_(p, batchesByProduct[p.id] || [], businessDate);
-    if (stock > 0) products.push({ id:p.id, name:p.name, category:p.category, price:p.price, unit:p.unit,
+    if (stock > 0) products.push({ id:p.id, name:p.name, sku:p.sku, hsn:p.hsn, category:p.category, price:p.price, unit:p.unit,
       stock:stock, imageUrl: /^https:\/\//i.test(p.imageUrl || '') ? p.imageUrl : '' });
   });
   return { name:c.name, customerLogin:shopPortalEnabled_(), whatsappAvailable:waAvailable_(), products:products };
@@ -3583,7 +3583,7 @@ function shopQuoteRequest_(r) {
       return {id:id,name:p.name,qty:qty,price:p.price};
     });
     var id='WEB-Q-'+Utilities.getUuid();
-    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),'',JSON.stringify(items),total,'Quote requested','','']);
+    sh.appendRow([id,requestId,new Date(),name,shopText_(phone,24),shopText_(r.address,300),JSON.stringify(items),total,'Quote requested','','']);
     return {orderId:id};
   });
 }

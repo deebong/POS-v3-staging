@@ -2,7 +2,7 @@
 import { backend, currentStatus, getConfig } from "./data/backend.js";
 import { initFolderBackup } from "./data/folder-backup.js";
 import * as dashboard from "./dashboard.js?v=layout34";
-import * as inventory from "./inventory.js";
+import * as inventory from "./inventory.js?quote46";
 import * as labels from "./labels.js";
 import * as pos from "./pos.js?quote45";
 import * as restaurant from "./restaurant-ui.js";
@@ -26,7 +26,7 @@ import * as staff from "./staff.js";
 import { initStaff, currentStaff, loginStaff, logoutStaff, switchOperator, openOperatorMenu, can, refreshStaffSession } from "./staff.js";
 import { clearAuthToken, getAuthToken } from "./auth.js";
 import { openScanner } from "./scanner.js";
-import * as settings from "./settings.js?quote45";
+import * as settings from "./settings.js?quote46";
 import { applySharedStoreConfigFromUrl, checkInstallation, showInstallationWizard } from "./installation.js";
 import { findByCode, loadAll, refreshData, reloadLocal, state } from "./store.js";
 import { $, $$, esc, hydrateIcons, icon, toast } from "./ui.js";

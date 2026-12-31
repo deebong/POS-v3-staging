@@ -58,14 +58,62 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 .shop-brand{display:flex;align-items:center;gap:10px;min-width:0}.shop-mark{width:30px;height:30px;background:var(--brand);border-radius:9px;flex:none}.shop-brand h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shop-header{gap:14px}.shop-header-actions{flex:none}.shop-header-actions #cartJump{display:inline-flex}
 @media(max-width:760px){.shop-header{gap:6px}.shop-brand h1{font-size:1.05rem}.shop-mark{width:22px;height:22px}.shop-header-actions span{font-size:0}.shop-header-actions #cartCount{font-size:12px}.shop-header-actions #accountButton{font-size:11px;padding:7px}.shop-header-actions #shopContact span{display:none}.categories{top:60px}.shop-header-actions button,.shop-header-actions a{padding:7px}.shop-icon{width:17px;height:17px}}
 </style>
-</head>
+<style id="store-catalog-quote-v46">
+/* Consistent catalog geometry across all design presets. */
+#catalog.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px;align-items:stretch}
+#catalog .card{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;padding:12px}
+#catalog .card .photo{height:clamp(120px,13vw,190px);width:100%;flex:none}
+#catalog .card h3{line-height:1.35;margin:0;overflow-wrap:anywhere}
+#catalog .card .primary{margin-top:auto;width:100%;min-height:40px}
+.toolbar{align-items:center;gap:10px}.toolbar .search-wrap{height:44px;min-width:0;flex:1}
+.sort-control,.variant-choice{position:relative;min-width:0}
+.sort-control{flex:0 0 158px;width:158px}
+.sort-control select,.variant-choice select{appearance:none;-webkit-appearance:none;width:100%;max-width:none;height:44px;padding:0 34px 0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--dark);line-height:normal;cursor:pointer}
+.sort-control:after,.variant-choice:after{content:"";pointer-events:none;position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:2px solid var(--dark);border-bottom:2px solid var(--dark);transform:translateY(-70%) rotate(45deg)}
+.variant-choice{display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--muted)}
+.variant-choice:after{top:auto;bottom:19px;transform:rotate(45deg)}
+.variant-choice select{height:38px;padding-left:8px;font-size:13px}
+#quoteDialog{width:min(900px,96vw);max-height:92dvh;overflow:auto;padding:22px}
+#quoteDialog .quote-layout{display:grid;grid-template-columns:minmax(180px, .75fr) minmax(0,1.8fr);gap:20px;align-items:start;margin-top:16px}
+#quoteDialog form{margin:0;gap:12px}#quoteDialog label{gap:5px;font-size:13px}
+#quoteDialog .quote-preview{min-width:0;background:#f0f3f1;border:1px solid var(--line);border-radius:12px;padding:12px}
+.sq-paper{background:white;color:#18312c;font:13px/1.5 Arial,sans-serif;border:1px solid #d6e1dd;border-radius:8px;padding:18px;overflow-wrap:anywhere}
+.sq-paper table{border-collapse:collapse;width:100%;font-size:12px}
+.sq-paper td,.sq-paper th{padding:8px 5px;text-align:left;vertical-align:top;border-bottom:1px solid #dce5e1}
+.sq-paper .sq-head td{border-bottom:2px solid #1c6655;padding-bottom:12px}
+.sq-head strong{display:block;font-size:24px;letter-spacing:-.04em}
+.sq-paper small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#51635d}
+.sq-paper .sq-right,.sq-paper .sq-items td:nth-child(n+3),.sq-paper .sq-items th:nth-child(n+3),.sq-paper .sq-totals td:last-child{text-align:right}
+.sq-paper .sq-meta td{border:0;padding:12px 5px 12px 0}
+.sq-items th{background:#e8f0ec;color:#284b40}
+.sq-totals{margin:12px 0 0 auto;width:min(100%,280px)!important}
+.sq-grand{background:#e2f1e9;color:#164f3f;font-weight:bold}
+.sq-words{font-size:12px;margin:14px 0}.sq-paper footer{border-top:1px solid #dce5e1;padding-top:10px;color:#51635d;font-size:11px}
+.sq-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.sq-actions button,.sq-actions a{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--dark);text-decoration:none;font-size:12px;font-weight:650}
+#sort{max-width:none!important}
+#storeQuotePrint{display:none}
+@media(max-width:760px){
+ #catalog.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #catalog .card{padding:9px}#catalog .card .photo{height:120px}
+ .toolbar{flex-wrap:wrap}.toolbar .search-wrap{flex:1 1 150px}.sort-control{flex:0 0 148px;width:148px}
+ #quoteDialog{padding:14px}#quoteDialog .quote-layout{grid-template-columns:1fr;gap:12px}
+}
+@media print{
+ body>*:not(#storeQuotePrint){display:none!important}
+ #storeQuotePrint{display:block!important;background:white;color:#111}
+ #storeQuotePrint .sq-paper{border:0;padding:0}
+ .sq-paper thead{display:table-header-group}.sq-paper tr{break-inside:avoid}
+ @page{size:A4;margin:15mm}
+}
+</style></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="icon-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="icon-chat" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.5-4.6A9 9 0 1 1 21 11.5Z"/><path d="M9 8c0 4 3 7 7 7"/></symbol><symbol id="icon-cart" viewBox="0 0 24 24"><path d="M2 4h3l2 12h12l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol></svg>
 <header class="shop-header"><div class="shop-brand"><span class="shop-mark" aria-hidden="true"></span><h1 id="title">Store</h1></div><nav class="shop-nav" aria-label="Store navigation"><a href="#catalog">Shop</a><a href="#categories">Categories</a></nav><div class="shop-header-actions"><button id="menuToggle" type="button" aria-label="Browse categories" aria-expanded="false"><svg class="shop-icon" aria-hidden="true"><use href="#icon-menu"/></svg></button><a id="shopContact" target="_blank" rel="noopener noreferrer" hidden><svg class="shop-icon" aria-hidden="true"><use href="#icon-chat"/></svg><span>WhatsApp</span></a><button id="cartJump" type="button" aria-label="Open cart"><svg class="shop-icon" aria-hidden="true"><use href="#icon-cart"/></svg><span id="cartCount">Cart (0)</span></button><button id="accountButton" hidden>Customer sign-in</button></div></header>
 <div class="layout">
 <aside class="categories" id="categories"><h2>Categories</h2><nav id="categoryList" aria-label="Product categories"></nav></aside>
 <main><div class="toolbar"><div class="search-wrap"><svg class="shop-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="search" type="search" placeholder="Search products" aria-label="Search products"></div>
-<select id="sort" aria-label="Sort products"><option value="default">Recommended</option><option value="name">Name</option><option value="low">Price: low first</option><option value="high">Price: high first</option></select></div>
+<div class="sort-control"><select id="sort" aria-label="Sort products"><option value="default">Recommended</option><option value="name">Name</option><option value="low">Price: low first</option><option value="high">Price: high first</option></select></div></div>
 <p id="message" role="status">Loading catalog...</p><div class="grid" id="catalog"></div><button id="moreProducts" type="button" hidden style="margin:18px auto">Load more products</button></main>
 <aside class="cart" id="cartPanel"><div class="line"><h2>Your cart</h2><button id="closeCart" class="mobileCart">Close</button></div>
 <div id="lines"></div><div class="summary"><div class="line"><b>Goods total</b><b id="total">?0.00</b></div>
@@ -83,12 +131,23 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <dialog id="confirmation"><h2>Order request received</h2><p class="muted" id="reference"></p>
 <div id="confirmedItems" class="summary"></div><p id="confirmationWarning" role="status"></p><p class="muted">The store will review your request and confirm availability and payment. A bill is issued after the store completes billing.</p>
 <a id="continueWhatsApp" class="wa-link" target="_blank" rel="noopener noreferrer" hidden>Continue to WhatsApp</a><button id="done" class="primary" style="margin-top:16px">Continue shopping</button></dialog>
-<dialog id="quoteDialog"><div class="line"><h2>Request a quotation</h2><button id="closeQuote" type="button">Close</button></div>
-<p class="muted">The store will review your selection. No order or payment is created.</p>
-<form id="quoteRequestForm"><label>Name<input name="name" required maxlength="80"></label><label>Contact phone<input name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" required maxlength="15"></label>
-<label>Email (optional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
-<button class="primary">Send quote request</button><p id="quoteMessage" role="status"></p></form></dialog>
-<dialog id="accountDialog"><div class="line"><h2 id="accountTitle">Customer sign-in</h2><button id="accountClose" type="button">Close</button></div>
+<dialog id="quoteDialog" aria-labelledby="quoteTitle">
+ <div class="line"><h2 id="quoteTitle">Price quotation</h2><button id="closeQuote" type="button">Close</button></div>
+ <p class="muted">Review your estimate, download it, or request confirmation from the store.</p>
+ <div class="quote-layout"><form id="quoteRequestForm">
+ <label>Customer name<input name="name" required maxlength="80" autocomplete="name"></label>
+ <label>Contact phone<input name="phone" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" required maxlength="15" autocomplete="tel"></label>
+ <label>Email (optional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+ <label>Address (optional)<textarea name="address" maxlength="300" autocomplete="street-address"></textarea></label>
+ <button id="sendQuote" class="primary" type="submit">Request quote from store</button></form>
+ <div class="quote-preview"><div id="quotePaper"></div><div class="sq-actions">
+ <button id="sqPrint" type="button">Print / PDF</button><button id="sqDownload" type="button">Download DOC</button>
+ <a id="sqWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+ <a id="sqTelegram" target="_blank" rel="noopener noreferrer">Telegram</a>
+ <a id="sqEmail">Email</a><button id="sqCopy" type="button">Copy text</button>
+ </div><p id="sqStatus" class="muted" role="status"></p></div></div>
+ <p id="quoteMessage" role="status"></p></dialog>
+ <dialog id="accountDialog"><div class="line"><h2 id="accountTitle">Customer sign-in</h2><button id="accountClose" type="button">Close</button></div>
 <form id="emailForm"><label>Registered email<input id="accountEmail" type="email" required maxlength="160" autocomplete="email"></label><button class="primary">Email sign-in code</button></form>
 <form id="codeForm" hidden><label>Six-digit code<input id="accountCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary">Verify code</button><button id="backEmail" type="button">Use another email</button></form>
 <div id="accountView" hidden><p id="accountName"></p><h3 style="margin-top:14px">Online orders</h3><div id="accountOrders"></div><p id="accountLoyalty" class="muted" style="margin-top:12px"></p><button id="signOut" type="button" style="margin-top:12px">Sign out</button></div>
@@ -116,7 +175,110 @@ const money=n=>'₹'+Number(n).toFixed(2);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
 function change(id,qty){const p=products.find(x=>x.id===id);if(!p)return;
- if(qty<=0)cart.delete(id);else cart.set(id,Math.min(qty,p.stock));requestId='';quoteRequestId='';render();}
+ if(qty<=0)cart.delete(id);else cart.set(id,Math.min(qty,p.stock));requestId='';quoteRequestId='';quoteDraft=null;render();}
+let quoteDraft=null;const variantSelections=new Map();
+function storefrontGroups(items){
+ const groups=new Map(), singles=[];
+ for(const p of items){
+  const name=String(p.name||""), pos=name.lastIndexOf(" · ");
+  if(pos<=0||pos>=name.length-3){singles.push({key:"sku:"+p.id,name,items:[{p,label:""}]});continue;}
+  const base=name.slice(0,pos).trim(), label=name.slice(pos+3).trim();
+  const key=JSON.stringify([p.category||"Other",base.toLocaleLowerCase()]);
+  if(!groups.has(key))groups.set(key,{key,name:base,items:[]});
+  groups.get(key).items.push({p,label});
+ }
+ for(const g of groups.values()){
+  const labels=g.items.map(x=>x.label.toLocaleLowerCase());
+  if(g.items.length<2||new Set(labels).size!==labels.length){
+   for(const x of g.items)singles.push({key:"sku:"+x.p.id,name:x.p.name,items:[{p:x.p,label:""}]});
+  }else singles.push(g);
+ }
+ return singles;
+}
+function renderStoreCard(group){
+ const card=el('article',null,'card'), photo=el('div',null,'photo'), title=el('h3',group.name);
+ const details=el('div',null,'product-details'), price=el('b','','product-price'), stock=el('span','','product-stock');
+ details.append(price,stock);
+ let selected=group.items.find(x=>String(x.p.id)===variantSelections.get(group.key))||group.items.find(x=>x.p.stock>0&&x.p.imageUrl)||group.items.find(x=>x.p.stock>0)||group.items[0];
+ const add=button('Add to cart',()=>change(selected.p.id,(cart.get(selected.p.id)||0)+1),'primary');
+ const choice=group.items.length>1?el('label',null,'variant-choice'):null;
+ let select=null;
+ function update(){
+  const p=selected.p;photo.replaceChildren();
+  const fallback=()=>photo.replaceChildren(el('span','Image unavailable','photo-placeholder'));
+  if(/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(p.imageUrl||'')){
+   const img=el('img');img.alt=p.name;img.loading='lazy';img.onerror=fallback;img.src=p.imageUrl;photo.append(img);
+  }else fallback();
+  price.textContent=money(p.price)+' / '+(p.unit||'pc');stock.textContent=p.stock+' in stock';
+  add.dataset.productId=String(p.id);add.disabled=(cart.get(p.id)||0)>=p.stock;
+ }
+ card.append(photo,title);
+ if(choice){
+  choice.append(el('span','Choose variant'));select=el('select');select.setAttribute('aria-label','Choose variant for '+group.name);
+  for(const x of group.items){const o=el('option',x.label+' · '+money(x.p.price)+(x.p.stock<=0?' · Out of stock':''));o.value=String(x.p.id);select.append(o);}
+  select.value=String(selected.p.id);select.onchange=()=>{selected=group.items.find(x=>String(x.p.id)===select.value)||group.items[0];variantSelections.set(group.key,String(selected.p.id));update();};
+  choice.append(select);card.append(choice);
+ }
+ card.append(details,add);update();return card;
+}
+function sqEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function sqDate(d,withTime=false){return d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit',hour12:true,timeZoneName:'short'}:{})});}
+function sqMakeDraft(){
+ const bytes=crypto.getRandomValues(new Uint8Array(4)), code=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+ return {id:'QT-'+code.slice(0,4)+'-'+code.slice(4),issued:new Date(),valid:new Date(Date.now()+15*86400000),
+  store:$('title').textContent,items:[...cart].map(([id,qty])=>({p:products.find(x=>x.id===id),qty})).filter(x=>x.p)};
+}
+function sqBuild(d){
+ const f=$('quoteRequestForm').elements, e=sqEscape, total=d.items.reduce((sum,x)=>sum+x.p.price*x.qty,0);
+ const rows=d.items.map(({p,qty},i)=>'<tr><td>'+(i+1)+'</td><td><b>'+e(p.name)+'</b>'+
+  (p.sku||p.hsn?'<small>'+e([p.sku?'SKU '+p.sku:'',p.hsn?'HSN '+p.hsn:''].filter(Boolean).join(' · '))+'</small>':'')+
+  '</td><td>'+e(qty)+' '+e(p.unit||'pc')+'</td><td>'+e(money(p.price))+'</td><td>'+e(money(p.price*qty))+'</td></tr>').join('');
+ return '<article class="sq-paper"><table class="sq-head"><tr><td><small>PRICE QUOTATION</small><strong>'+e(d.store)+'</strong></td>'+
+  '<td class="sq-right"><small>Quotation no.</small><b>'+e(d.id)+'</b></td></tr></table>'+
+  '<table class="sq-meta"><tr><td><small>Prepared for</small><b>'+e(f.name.value||'Customer')+'</b>'+
+  (f.phone.value?'<br>'+e(f.phone.value):'')+(f.email.value?'<br>'+e(f.email.value):'')+(f.address.value?'<br>'+e(f.address.value):'')+
+  '</td><td><small>Issued</small><b>'+e(sqDate(d.issued,true))+'</b></td><td><small>Valid until</small><b>'+e(sqDate(d.valid))+'</b></td></tr></table>'+
+  (d.requestRef?'<p><small>Request reference</small><b>'+e(d.requestRef)+'</b></p>':'')+
+  '<table class="sq-items"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<table class="sq-totals"><tr><td>Goods subtotal</td><td>'+e(money(total))+'</td></tr><tr class="sq-grand"><td>Estimated goods total</td><td>'+e(money(total))+'</td></tr></table>'+
+  '<p class="sq-words"><b>Amount in words</b><br>'+e(sqWords(total))+'</p>'+
+  '<footer>Quotation only. No payment received or stock reserved. Final prices, applicable taxes, delivery and availability are confirmed by the store.</footer></article>';
+}
+function sqWords(value){
+ const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ function w(n){if(n<20)return ones[n];if(n<100)return (tens[Math.floor(n/10)]+' '+ones[n%10]).trim();
+  for(const [v,s] of [[10000000,'Crore'],[100000,'Lakh'],[1000,'Thousand'],[100,'Hundred']])if(n>=v)return (w(Math.floor(n/v))+' '+s+' '+w(n%v)).trim();}
+ const paise=Math.round(Number(value)*100);if(!Number.isSafeInteger(paise)||paise<0||paise>99999999999)return '';
+ return 'Rupees '+(w(Math.floor(paise/100))||'Zero')+(paise%100?' and '+w(paise%100)+' Paise':'')+' Only';
+}
+function sqText(d){
+ const f=$('quoteRequestForm').elements,total=d.items.reduce((s,x)=>s+x.p.price*x.qty,0);
+ return [d.store,'Price quotation '+d.id,'Issued: '+sqDate(d.issued,true),'Valid until: '+sqDate(d.valid),d.requestRef?'Request reference: '+d.requestRef:'',
+  'Prepared for: '+(f.name.value||'Customer'),f.phone.value?'Phone: '+f.phone.value:'',f.email.value?'Email: '+f.email.value:'',
+  f.address.value?'Address: '+f.address.value:'',...d.items.map(({p,qty})=>p.name+' × '+qty+' — '+money(p.price*qty)),
+  'Estimated goods total: '+money(total),'Taxes, delivery and availability confirmed by the store. Quotation only.'].filter(Boolean).join('\n');
+}
+function sqRefresh(){
+ if(!quoteDraft)return;
+ $('quotePaper').innerHTML=sqBuild(quoteDraft);
+ const txt=sqText(quoteDraft), subject='Quotation '+quoteDraft.id;
+ $('sqWhatsApp').href='https://wa.me/?text='+encodeURIComponent(txt);
+ $('sqTelegram').href='https://t.me/share/url?url=&text='+encodeURIComponent(txt);
+ $('sqEmail').href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(txt);
+}
+function sqPrint(){
+ const root=el('section');root.id='storeQuotePrint';root.innerHTML=sqBuild(quoteDraft);document.body.append(root);
+ const clean=()=>root.remove();window.addEventListener('afterprint',clean,{once:true});
+ try{window.print();}catch(err){clean();throw err;}
+}
+function sqDownload(){
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Price quotation</title><style>body{font:14px Arial,sans-serif;color:#18312c}'+
+  '.sq-paper table{border-collapse:collapse;width:100%}.sq-paper td,.sq-paper th{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #d6e1dd}.sq-paper small{display:block;color:#51635d}.sq-head strong{font-size:26px}.sq-grand{background:#e2f1e9;font-weight:bold}.sq-paper footer{margin-top:16px;color:#51635d;font-size:12px}'+
+  '</style></head><body>'+sqBuild(quoteDraft)+'</body></html>';
+ const url=URL.createObjectURL(new Blob(['\ufeff',html],{type:'application/msword;charset=utf-8'}));
+ const a=el('a');a.href=url;a.download=quoteDraft.id+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function render(){
  const cats=[...new Set(products.map(p=>p.category||'Other'))].sort();
  const nav=$('categoryList');nav.replaceChildren();
@@ -126,27 +288,18 @@ function render(){
   b.setAttribute('aria-pressed',String(category===c));b.append(el('span',c||'All products'),el('span',count,'count'));nav.append(b);
  }
  const q=$('search').value.trim().toLowerCase(), sort=$('sort').value;
- const shown=products.filter(p=>(category===null||(p.category||'Other')===category)&&((p.name+' '+(p.category||'')).toLowerCase().includes(q)));
- if(sort==='default')shown.sort((a,b)=>Number(!!b.imageUrl)-Number(!!a.imageUrl));
+ const shown=storefrontGroups(products).filter(g=>
+  (category===null||g.items.some(x=>(x.p.category||'Other')===category)) &&
+  g.items.some(x=>(x.p.name+' '+(x.p.category||'')).toLowerCase().includes(q)));
+ const first=g=>g.items[0].p, price=g=>Math.min(...g.items.map(x=>x.p.price));
+ if(sort==='default')shown.sort((a,b)=>Number(b.items.some(x=>!!x.p.imageUrl))-Number(a.items.some(x=>!!x.p.imageUrl)));
  if(sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name));
- if(sort==='low')shown.sort((a,b)=>a.price-b.price);
- if(sort==='high')shown.sort((a,b)=>b.price-a.price);
- const grid=$('catalog'), signature=JSON.stringify([category,q,sort,visibleCount,products.length]);
+ if(sort==='low')shown.sort((a,b)=>price(a)-price(b));
+ if(sort==='high')shown.sort((a,b)=>price(b)-price(a));
+  const grid=$('catalog'), signature=JSON.stringify([category,q,sort,visibleCount,products.length]);
  if(signature!==catalogSignature){
   catalogSignature=signature;grid.replaceChildren();
-  for(const p of shown.slice(0,visibleCount)){
-   const card=el('article',null,'card'), photo=el('div',null,'photo');
-   const fallback=()=>photo.replaceChildren(el('span','Image unavailable','photo-placeholder'));
-   if(/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(p.imageUrl||'')){
-    const img=el('img');img.alt=p.name;img.loading='lazy';img.onerror=fallback;img.src=p.imageUrl;photo.append(img);
-   }else fallback();
-   card.append(photo,el('h3',p.name));
-   const details=el('div',null,'product-details');
-   details.append(el('b',money(p.price)+' / '+(p.unit||'pc'),'product-price'),el('span',p.stock+' in stock','product-stock'));
-   card.append(details);
-   const add=button('Add to cart',()=>change(p.id,(cart.get(p.id)||0)+1),'primary');
-   add.dataset.productId=String(p.id);card.append(add);grid.append(card);
-  }
+  for(const g of shown.slice(0,visibleCount))grid.append(renderStoreCard(g));
  }
  for(const add of grid.querySelectorAll('[data-product-id]')){
   const id=Number(add.dataset.productId),p=products.find(x=>x.id===id);
@@ -181,17 +334,30 @@ function orderSummary(target){
  }
  const row=el('div',null,'line');row.append(el('b','Goods total'),el('b',money(total)));node.append(row);
 }
-$('requestQuote').onclick=()=>{$('quoteMessage').textContent='';$('quoteDialog').showModal();};
+$('requestQuote').onclick=()=>{
+  if(!cart.size||catalogOffline)return;
+  $('quoteRequestForm').reset();quoteDraft=sqMakeDraft();$('quoteMessage').textContent='';$('sqStatus').textContent='';
+  $('sendQuote').disabled=false;sqRefresh();$('quoteDialog').showModal();
+};
 $('closeQuote').onclick=()=>$('quoteDialog').close();
+$('quoteRequestForm').oninput=sqRefresh;
+$('sqPrint').onclick=sqPrint;$('sqDownload').onclick=sqDownload;
+$('sqCopy').onclick=async()=>{
+ const txt=sqText(quoteDraft);
+ try{await navigator.clipboard.writeText(txt);$('sqStatus').textContent='Quote copied.';}
+ catch{const field=el('textarea');field.value=txt;document.body.append(field);field.select();
+  let ok=false;try{ok=document.execCommand('copy');}catch{}field.remove();$('sqStatus').textContent=ok?'Quote copied.':'Copy unavailable. Use Print / PDF or Download DOC.';}
+};
 $('quoteRequestForm').onsubmit=async e=>{
- e.preventDefault();if(!cart.size)return;
- const f=new FormData(e.target), button=e.target.querySelector('button');button.disabled=true;
+ e.preventDefault();if(!cart.size||catalogOffline)return;
+ const f=new FormData(e.target), button=$('sendQuote');button.disabled=true;
  try{
   if(!quoteRequestId)quoteRequestId=makeRequestId();
-  const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),email:f.get('email'),items:[...cart].map(([id,qty])=>({id,qty}))});
-  $('quoteMessage').textContent='Quote request received. Reference '+r.orderId;
-  cart.clear();requestId='';quoteRequestId='';render();e.target.reset();
- }catch(err){$('quoteMessage').textContent=err.message+' You can retry.';}finally{button.disabled=false;}
+  const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),email:f.get('email'),address:f.get('address'),items:[...cart].map(([id,qty])=>({id,qty}))});
+  quoteDraft.requestRef=r.orderId;sqRefresh();
+  $('quoteMessage').textContent='Quote request submitted. Reference '+r.orderId;
+  cart.clear();requestId='';quoteRequestId='';render();
+ }catch(err){$('quoteMessage').textContent=err.message+' You can retry.';button.disabled=false;}
 };
 $('checkout').onclick=()=>{
  $('orderMessage').textContent='';orderSummary('checkoutSummary');

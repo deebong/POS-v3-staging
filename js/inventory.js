@@ -40,7 +40,7 @@ export function openProductForm(product, { onSaved, receiving = false } = {}) {
     size: "lg",
     body: `
     <form id="pf" class="form-grid" autocomplete="off">
-      <div class="field span-2"><label>Product name *</label><input class="input" name="name" required maxlength="120" value="${esc(p.name)}" placeholder="e.g. Organic Bananas" /></div>
+      <div class="field span-2"><label>Product name *</label><input class="input" name="name" required maxlength="120" value="${esc(p.name)}" placeholder="e.g. Organic Bananas" /><small class="muted">For selectable store variants, use the same category and names such as Cashew nut · 100 g and Cashew nut · 200 g. Give each pack its own SKU, price and stock.</small></div>
       <div class="field span-2"><label>Tamil name <span class="muted">(optional)</span></label><input class="input" name="nameTa" maxlength="120" value="${esc(p.nameTa || "")}" placeholder="எ.கா. வாழைப்பழம்" /></div>
       <div class="field"><label>Category</label><input class="input" name="category" list="catList" value="${esc(p.category)}" placeholder="e.g. Fruits & Veg" />
         <datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
