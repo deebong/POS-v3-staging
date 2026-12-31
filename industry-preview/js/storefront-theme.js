@@ -54,12 +54,36 @@ export function applyStoreTheme(html,id="grocery"){
   return html.replace("</head>",css+"</head>").replace("<body>",`<body data-store-design="${key}"><section class="store-intro"><h2>${heading}</h2><p>${sub}</p></section>`);
 }
 const safeJson=value=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
-export function offlineStoreHtml(template,{name,products,industry}){
+export function offlineStoreHtml(template,{name,products,industry,contact="",email=""}){
   const catalog=products.filter(p=>p.isActive).map(p=>({id:Number(p.id),name:String(p.name),category:String(p.category||"Other"),
     price:Number(p.price)||0,stock:Number(p.stock)||0,unit:String(p.unit||"pc"),imageUrl:/^https:\/\//i.test(p.imageUrl||"")?p.imageUrl:""}));
-  const data=safeJson({name:String(name).slice(0,80),products:catalog,key:"marvels.store."+crypto.randomUUID()});
+  const data=safeJson({name:String(name).slice(0,80),products:catalog,contact:String(contact).replace(/[^0-9]/g,"").slice(0,15),
+    email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?String(email).slice(0,160):"",key:"marvels.store."+crypto.randomUUID()});
   const adapter=`const OFFLINE_STORE=${data};
 let offlineRequests=[];
+function showRequestSlip(row){
+  const host=document.getElementById(row.kind==="shopOrder"?"confirmation":"quoteRequestForm");
+  if(!host)return;
+  document.getElementById("requestSlip")?.remove();
+  const section=document.createElement("section");section.id="requestSlip";
+  const label=document.createElement("label");label.textContent="Request details";
+  const field=document.createElement("textarea");field.readOnly=true;field.rows=6;
+  const lines=row.items.map(l=>{const p=OFFLINE_STORE.products.find(x=>x.id===Number(l.id));return p.name+" x "+l.qty+" @ "+p.price;});
+  field.value=[OFFLINE_STORE.name,row.kind==="shopOrder"?"Order request":"Quote request","Reference: "+row.id,
+    row.name,row.phone,row.address,...lines].filter(Boolean).join(String.fromCharCode(10));
+  label.append(field);section.append(label);
+  const save=document.createElement("button");save.type="button";save.textContent="Download request";
+  save.onclick=()=>{const url=URL.createObjectURL(new Blob([field.value],{type:"text/plain;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=row.id+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
+  section.append(save);
+  for(const [title,url] of [
+    ["WhatsApp",OFFLINE_STORE.contact?"https://wa.me/"+OFFLINE_STORE.contact+"?text="+encodeURIComponent(field.value):""],
+    ["Email",OFFLINE_STORE.email?"mailto:"+OFFLINE_STORE.email+"?subject="+encodeURIComponent("Store request "+row.id)+"&body="+encodeURIComponent(field.value):""]]){
+    if(!url)continue;const a=document.createElement("a");a.href=url;a.textContent=title;a.style.marginLeft="12px";
+    a.target="_blank";a.rel="noopener noreferrer";section.append(a);
+  }
+  host.append(section);
+}
 async function api(action,data={}){
   if(action==="shopCatalog")return {name:OFFLINE_STORE.name,products:OFFLINE_STORE.products,customerLogin:false,whatsappAvailable:false};
   if(action!=="shopOrder"&&action!=="shopQuoteRequest")throw Error("This feature requires a connected store.");
@@ -69,15 +93,20 @@ async function api(action,data={}){
   let rows=offlineRequests;try{rows=JSON.parse(localStorage.getItem(OFFLINE_STORE.key)||"[]");}catch{}
   const prior=rows.find(r=>r.requestId===data.requestId);if(prior)return {orderId:prior.id};
   const id="LOCAL-"+crypto.randomUUID().slice(0,8).toUpperCase();
-  rows.push({id,requestId:data.requestId,kind:action,name:String(data.name||"").slice(0,80),phone:String(data.phone||"").slice(0,24),
-    address:String(data.address||"").slice(0,300),items:data.items,at:new Date().toISOString()});
+  const row={id,requestId:data.requestId,kind:action,name:String(data.name||"").slice(0,80),phone:String(data.phone||"").slice(0,24),
+    address:String(data.address||"").slice(0,300),items:data.items,at:new Date().toISOString()};
+  rows.push(row);setTimeout(()=>showRequestSlip(row),0);
   offlineRequests=rows;try{localStorage.setItem(OFFLINE_STORE.key,JSON.stringify(rows));}catch{/* Sandboxed preview keeps requests in memory. */}
   return {orderId:id};
 }
 `;
   const start=template.indexOf("async function api("), end=template.indexOf("const money=",start);
   if(start<0||end<0)throw Error("Storefront template is incompatible.");
-  return applyStoreTheme(template.slice(0,start)+adapter+template.slice(end),industry);
+  const content=(template.slice(0,start)+adapter+template.slice(end))
+    .replace("Order request received","Order request prepared")
+    .replace("Quote request received. Reference ","Quote request prepared. Reference ")
+    .replace("The store will review your request and confirm availability and payment.","Share the request with the store to confirm availability and payment.");
+  return applyStoreTheme(content,industry);
 }
 export function downloadStoreHtml(html,name="store"){
   const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
