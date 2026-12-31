@@ -338,10 +338,10 @@ function renderGrid() {
         <div class="pic" style="--tint:${catTint(p.category)}">${mediaHtml(p)}</div>
         <div class="nm">${esc(p.name)}${p.nameTa ? `<small class="secondary-name" lang="ta">${esc(p.nameTa)}</small>` : ""}</div>
         <div class="product-code" title="Internal SKU">${esc(p.sku)}</div>
-        <div class="row">
+        <div class="product-availability">
           <div class="price">${money(p.price)}<small>/${esc(p.unit)}</small></div>
-          </div>
-        <div class="stk ${st}" aria-label="Stock availability: ${esc(stk)}">${stk}</div>
+          <div class="stk ${st}" aria-label="Stock availability: ${esc(stk)}">${esc(stk)}</div>
+        </div>
       </button>`;
     })
     .join("");
