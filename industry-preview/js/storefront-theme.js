@@ -55,7 +55,7 @@ export function applyStoreTheme(html,id="grocery"){
 }
 const safeJson=value=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 export function offlineStoreHtml(template,{name,products,industry,contact="",email=""}){
-  const catalog=products.filter(p=>p.isActive).map(p=>({id:Number(p.id),name:String(p.name),category:String(p.category||"Other"),
+  const catalog=products.filter(p=>p.isActive).map((p,index)=>({id:index+1,name:String(p.name),category:String(p.category||"Other"),
     price:Number(p.price)||0,stock:Number(p.stock)||0,unit:String(p.unit||"pc"),imageUrl:/^https:\/\//i.test(p.imageUrl||"")?p.imageUrl:""}));
   const data=safeJson({name:String(name).slice(0,80),products:catalog,contact:String(contact).replace(/[^0-9]/g,"").slice(0,15),
     email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?String(email).slice(0,160):"",key:"marvels.store."+crypto.randomUUID()});
