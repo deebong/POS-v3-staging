@@ -1,7 +1,7 @@
 // App bootstrap: hash router, shell, sync status, PWA, single-window guard, global scanner
 import { backend, currentStatus, getConfig } from "./data/backend.js";
 import { initFolderBackup } from "./data/folder-backup.js";
-import * as dashboard from "./dashboard.js?v=quote32";
+import * as dashboard from "./dashboard.js?v=layout34";
 import * as inventory from "./inventory.js";
 import * as labels from "./labels.js";
 import * as pos from "./pos.js?v=quote33";

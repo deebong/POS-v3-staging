@@ -101,8 +101,7 @@ export async function mount(el) {
   const staffName = activeStaff?.name || activeStaff?.username || "there";
 
   el.innerHTML = `
-  <div class="view-enter">
-    ${can("settings")?`<div class="card card-pad online-orders-summary" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>Online requests</h3><p class="muted" data-online-summary>Review website orders and quotation requests in PRO features.</p></div><a class="btn btn-outline" href="#/settings" data-open-online>Open online orders</a></div>`:""}
+  <div class="view-enter dashboard-layout">
 
     <div class="page-head">
       <div><h2>${greeting()}, ${esc(staffName)} 👋</h2><p>Here's how ${esc(state.settings.storeName)} is doing today.</p></div>
@@ -111,6 +110,7 @@ export async function mount(el) {
         <a class="btn btn-primary" href="#/pos">${icon("cart")} New sale</a>
       </div>
     </div>
+    ${can("settings")?`<div class="card card-pad online-orders-summary" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>Online requests</h3><p class="muted" data-online-summary>Review website orders and quotation requests in PRO features.</p></div><a class="btn btn-outline" href="#/settings" data-open-online>Open online orders</a></div>`:""}
 
     ${getConfig().mode !== "local" || localStorage.getItem("pos.hideLocalTip") ? "" : `<div class="callout" id="localTip"><span class="callout-ic">${icon("monitor", "lg")}</span><div><b>Data is stored on this PC only.</b> It works fully offline. Connect a Google Sheet to back it up and sync between counters — the POS keeps working offline either way.</div><a class="btn btn-sm btn-primary" href="#/settings">Connect Google Sheets</a><button class="icon-btn" id="hideTip" title="Hide">${icon("x", "sm")}</button></div>`}
     <div class="stat-grid">
