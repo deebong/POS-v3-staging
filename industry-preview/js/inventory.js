@@ -621,6 +621,9 @@ export async function mount(el) {
 
   function render() {
     const list = filtered();
+    if (window.__MARVELS_SHOWROOM__ && !F.search) {
+      list.sort((a,b) => Number(!!b.imageUrl) - Number(!!a.imageUrl));
+    }
     const isPhone = mobileLayout.matches;
     const pageSize = isPhone ? MOBILE_PAGE_SIZE : 60;
     const pages = Math.max(1, Math.ceil(list.length / pageSize));

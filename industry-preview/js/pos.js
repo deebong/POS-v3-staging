@@ -323,6 +323,11 @@ function renderGrid() {
   const filterKey = JSON.stringify([S.category, S.search]);
   if (filterKey !== gridFilterKey) { gridFilterKey = filterKey; gridLimit = 72; }
   const list = visibleProducts();
+  // Put the photographed sample items first in the public showroom. Searches
+  // and popularity ranking keep their normal order.
+  if (window.__MARVELS_SHOWROOM__ && !S.search.trim() && S.category !== "popular") {
+    list.sort((a,b) => Number(!!b.imageUrl) - Number(!!a.imageUrl));
+  }
   const inCart = new Map(S.cart.map((l) => [l.productId, l.qty]));
   const grid = $("#posGrid", root);
   if (!list.length) {
