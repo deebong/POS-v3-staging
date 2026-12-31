@@ -1,12 +1,12 @@
-import { quoteDocument, printQuoteDocument, quoteText, downloadQuoteDoc } from "./quote-document.js?v=quote32";
+import { quoteDocument, printQuoteDocument, quoteText, downloadQuoteDoc } from "./quote-document.js?v=quote45";
 import { state } from "./store.js";
-import { bindDigits } from "./digits.js?v=quote32";
+import { bindDigits } from "./digits.js?v=quote45";
 import { getConfig } from "./data/backend.js";
 import { isDirectUrl } from "./data/direct-config.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { ensureOnlineStaffAuth } from "./staff.js";
 import { backend } from "./data/backend.js";
-import { showroomQuote } from "./data/showroom-quotes.js?v=quote32";
+import { showroomQuote } from "./data/showroom-quotes.js?v=quote45";
 import { esc, money, openModal, toast, confirmDialog } from "./ui.js";
 
 const token = () => "qt-" + Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,"0")).join("");
