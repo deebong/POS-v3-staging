@@ -21,11 +21,11 @@ function styleQuoteModal(m) {
       .quote-modal .quote-form textarea{min-height:76px;resize:vertical}
       .quote-modal .quote-form p{margin:0;line-height:1.5}
       .quote-modal .modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-      .quote-modal .quote-share-actions{display:flex;flex:1 1 420px;gap:8px;flex-wrap:wrap;align-items:center}
-      .quote-modal .quote-share-actions .btn{white-space:nowrap}
+      .quote-modal .quote-share-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1 0 100%;gap:8px;align-items:stretch}
+      .quote-modal .quote-share-actions .btn{white-space:nowrap;min-width:0;padding-inline:6px;font-size:12px}
       .quote-modal .quote-done{margin-left:auto}
       @media(max-width:560px){.quote-modal .quote-form{grid-template-columns:1fr;gap:13px}
-      .quote-modal .quote-share-actions{flex-basis:100%}.quote-modal .quote-share-actions .btn{flex:1 1 42%}}
+      .quote-modal .quote-share-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
     `;document.head.appendChild(style);
   }
   m.el.querySelector(".modal").classList.add("quote-modal");
