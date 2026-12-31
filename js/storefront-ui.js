@@ -1,4 +1,4 @@
-import { storeThemes, applyStoreTheme, downloadStoreHtml } from "./storefront-theme.js?v=quote32";
+import { storeThemes, applyStoreTheme, downloadStoreHtml, embedStoreProductImages, withStoreSnapshot } from "./storefront-theme.js?v=quote42";
 import { getConfig } from "./data/backend.js";
 import { createSheetsAdapter } from "./data/sheets-adapter.js";
 import { state, lookupInvoice } from "./store.js";
@@ -106,14 +106,22 @@ export function mountStorefront(root) {
     const design=box.querySelector("#storeDesign");
     try{design.value=localStorage.getItem("storefront.design")||"grocery";}catch{}
     design.onchange=()=>{try{localStorage.setItem("storefront.design",design.value);}catch{}};
-    async function storefrontHtml(){
+    async function storefrontHtml(embedImages=false){
       if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(cfg.url))throw Error("Invalid Apps Script URL.");
       const res=await fetch(new URL("../storefront.html",import.meta.url));
       if(!res.ok)throw Error("Could not load storefront template.");
-      return applyStoreTheme((await res.text()).replace("__POS_ENDPOINT__",cfg.url),design.value);
+      const config=current.config;
+      let selected=config.enabled?state.products.filter(p=>p.isActive&&(config.all||config.ids.map(Number).includes(Number(p.id)))):[];
+      if(embedImages){
+        const result=await embedStoreProductImages(selected);selected=result.products;
+        if(result.external||result.missing)toast(result.external+" online image links; "+result.missing+" products without images.","warn");
+      }
+      const source=(await res.text()).replace("__POS_ENDPOINT__",cfg.url);
+      return applyStoreTheme(withStoreSnapshot(source,{name:config.name,products:selected}),design.value);
     }
     box.querySelector("#downloadShop").onclick=async()=>{
-      try{downloadStoreHtml(await storefrontHtml());}catch(err){toast(err.message,"error");}
+      const b=box.querySelector("#downloadShop");b.disabled=true;
+      try{downloadStoreHtml(await storefrontHtml(true));}catch(err){toast(err.message,"error");}finally{b.disabled=false;}
     };
     box.querySelector("#previewShop").onclick=async()=>{
       const win=window.open("about:blank","_blank");

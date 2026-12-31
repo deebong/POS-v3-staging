@@ -12,6 +12,7 @@ export const storeThemes={
   dailymart:{name:"DailyMart",brand:"#19734d",ink:"#173c2d",bg:"#f2f6e9",layout:"market"},
   villagefresh:{name:"VillageFresh",brand:"#88602d",ink:"#3d2d19",bg:"#f6eddb",layout:"editorial"}
 };
+const layoutFix="<style id=\"storefront-layout-v42\">\n.layout{align-items:start;grid-template-columns:minmax(180px,220px) minmax(0,1fr) minmax(245px,310px)}\n.layout>main{min-width:0;padding:24px clamp(16px,2.2vw,32px)}\n.layout>.categories{box-sizing:border-box;align-self:start;position:sticky;top:76px;max-height:calc(100dvh - 76px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b7c8c0 transparent;scrollbar-gutter:stable;padding:24px 14px 24px 20px;border-top:0}\n.layout>.cart{top:76px;max-height:calc(100dvh - 76px);padding:24px 18px}\n#categoryList button{min-width:0;align-items:center}#categoryList button span:first-child{overflow-wrap:anywhere}\n.toolbar{align-items:stretch;gap:12px}.toolbar .search-wrap{min-width:0}\n.card .photo{background:#f5f7f4}.card .photo img{object-fit:contain}\n.photo-placeholder{font-size:11px;line-height:1.3;color:var(--muted);text-align:center;padding:8px}\n.product-details{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:2px 0 4px}\n.product-price{font-size:1rem;font-variant-numeric:tabular-nums}\n.product-stock{border-radius:20px;background:#e6f1e9;color:#245b3d;font-size:11px;font-weight:650;padding:4px 8px;white-space:nowrap}\n#moreProducts:not([hidden]){display:block}\n@media(min-width:761px) and (max-width:1000px){\n .layout{grid-template-columns:165px minmax(0,1fr) 245px}\n .layout>.categories{padding:16px 8px 16px 12px}\n .layout>main{padding:16px 12px}.layout>.cart{padding:16px 12px}\n .toolbar{flex-wrap:wrap}\n}\n@media(max-width:760px){\n .layout{display:block}.layout>main{padding:14px 12px 24px}\n .layout>.categories{top:60px;max-height:none;overflow:visible;scrollbar-gutter:auto;padding:8px 12px;border:0}\n .layout>.cart{top:0;max-height:100dvh;padding:18px 14px}\n .toolbar{gap:8px}.toolbar select{max-width:120px}\n}\n</style>";
 export function applyStoreTheme(html,id="grocery"){
   const t=Object.hasOwn(storeThemes,id)?storeThemes[id]:storeThemes.grocery;
   const layouts={
@@ -80,15 +81,14 @@ export function applyStoreTheme(html,id="grocery"){
   .wa-link{display:inline-block;margin-top:14px;color:var(--brand);font-weight:700}
   @media(max-width:760px){.shop-header{height:60px;padding:0 12px}.shop-mark{width:29px;height:29px;flex-basis:29px}.shop-mark:after{inset:7px}.store-intro{min-height:135px;padding:20px}.store-intro .hero-copy{max-width:79%}.hero-art{right:-8%;width:32%}}
   </style>`;
-  return html.replace("</head>",css+finish+"</head>").replace("<body>",`<body data-store-design="${key}">`)
+  return html.replace("</head>",css+finish+layoutFix+"</head>").replace("<body>",`<body data-store-design="${key}">`)
     .replace("</header>",`</header><section class="store-intro"><div class="hero-copy"><span class="hero-kicker">Store collection</span><h2>${heading}</h2><p>${sub}</p></div><div class="hero-art" aria-hidden="true"></div></section>`);
 }
 const safeJson=value=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 export function offlineStoreHtml(template,{name,products,industry,contact="",email=""}){
-  const catalog=products.filter(p=>p.isActive).map((p,index)=>({id:index+1,name:String(p.name),category:String(p.category||"Other"),
-    price:Number(p.price)||0,stock:Number(p.stock)||0,unit:String(p.unit||"pc"),imageUrl:/^https:\/\//i.test(p.imageUrl||"")?p.imageUrl:""}));
+  const catalog=preparePublicProducts(products).map((p,index)=>({...p,id:index+1}));
   const data=safeJson({name:String(name).slice(0,80),products:catalog,contact:String(contact).replace(/[^0-9]/g,"").slice(0,15),
-    email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?String(email).slice(0,160):"",key:"marvels.store."+crypto.randomUUID()});
+    email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?String(email).slice(0,160):"",key:"marvels.store."+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("")});
   const adapter=`const OFFLINE_STORE=${data};
 let offlineRequests=[];
 function showRequestSlip(row){
@@ -122,7 +122,7 @@ async function api(action,data={}){
     if(!p||!Number.isFinite(Number(l.qty))||Number(l.qty)<=0||Number(l.qty)>p.stock)throw Error("Invalid quantity.");}
   let rows=offlineRequests;try{rows=JSON.parse(localStorage.getItem(OFFLINE_STORE.key)||"[]");}catch{}
   const prior=rows.find(r=>r.requestId===data.requestId);if(prior)return {orderId:prior.id};
-  const id="LOCAL-"+crypto.randomUUID().slice(0,8).toUpperCase();
+  const id="LOCAL-"+Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase();
   const row={id,requestId:data.requestId,kind:action,name:String(data.name||"").slice(0,80),phone:String(data.phone||"").slice(0,24),
     address:String(data.address||"").slice(0,300),email:String(data.email||"").slice(0,160),items:data.items,at:new Date().toISOString()};
   rows.push(row);setTimeout(()=>showRequestSlip(row),0);
@@ -144,3 +144,63 @@ export function downloadStoreHtml(html,name="store"){
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 
+
+export function preparePublicProducts(products) {
+ return products.filter(p=>p && p.isActive!==false && p.isActive!==0 && p.isActive!=="false").map(p=>({
+  id:Number(p.id),name:String(p.name||"").slice(0,120),category:String(p.category||"Other").slice(0,100),
+  price:Number(p.price)||0,stock:Math.max(0,Number(p.stock)||0),unit:String(p.unit||"pc").slice(0,20),
+  imageUrl:/^https:\/\//i.test(p.imageUrl||"")||/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p.imageUrl||"")?p.imageUrl:""
+ })).filter(p=>Number.isFinite(p.id)&&p.name);
+}
+export async function embedStoreProductImages(products) {
+ const result=preparePublicProducts(products), cache=new Map();let cursor=0,embedded=0,bytes=0;
+ async function loadImage(url){
+  if(!url||url.startsWith("data:"))return url;
+  let u;try{u=new URL(url);}catch{return url;}
+  const approved=u.protocol==="https:" && u.hostname==="deebong.github.io" &&
+    u.pathname.startsWith("/POS-v3-staging/industry-preview/assets/");
+  if(!approved)return url;
+  try{
+   const response=await fetch(u.href,{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
+   if(!response.ok || !/^image\/(?:jpeg|png|webp)(?:;|$)/i.test(response.headers.get("content-type")||""))return url;
+   if(Number(response.headers.get("content-length"))>512000)return url;
+   const blob=await response.blob();if(blob.size>512000||bytes+blob.size>32*1024*1024)return url;
+   bytes+=blob.size;
+   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+  }catch{return url;}
+ }
+ async function worker(){
+  while(cursor<result.length){
+   const i=cursor++,url=result[i].imageUrl;if(!url)continue;
+   if(!cache.has(url))cache.set(url,loadImage(url));
+   result[i].imageUrl=await cache.get(url);
+   if(result[i].imageUrl.startsWith("data:"))embedded++;
+  }
+ }
+ await Promise.all(Array.from({length:6},worker));
+ return {products:result,embedded,external:result.filter(p=>p.imageUrl.startsWith("https:")).length,missing:result.filter(p=>!p.imageUrl).length};
+}
+export function withStoreSnapshot(html,{name,products}) {
+ const safeJson=value=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+ const snapshot=safeJson({name:String(name||"Store").slice(0,80),products:preparePublicProducts(products)});
+ const start=html.indexOf("async function api("),end=html.indexOf("const money=",start);
+ if(start<0||end<0)throw Error("Storefront template is incompatible.");
+ const api=`const STORE_SNAPSHOT=${snapshot};
+async function api(action,data={}){
+ if(!/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[A-Za-z0-9_-]+\\/exec$/.test(ENDPOINT))throw Error('Store connection is not configured.');
+ let body;
+ try{
+  const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...data}),redirect:'follow',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error('Connection unavailable.');
+  body=await res.json();
+ }catch(err){
+  if(action==='shopCatalog'&&STORE_SNAPSHOT.products.length){catalogOffline=true;return {...STORE_SNAPSHOT,customerLogin:false,whatsappAvailable:false};}
+  throw Error('Store connection unavailable. Please try again.');
+ }
+ if(!body.ok)throw Error(body.error||'Store unavailable');
+ if(action==='shopCatalog')catalogOffline=false;
+ return body;
+}
+`;
+ return html.slice(0,start)+api+html.slice(end);
+}

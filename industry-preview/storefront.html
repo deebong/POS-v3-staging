@@ -66,7 +66,7 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 <aside class="categories" id="categories"><h2>Categories</h2><nav id="categoryList" aria-label="Product categories"></nav></aside>
 <main><div class="toolbar"><div class="search-wrap"><svg class="shop-icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="search" type="search" placeholder="Search products" aria-label="Search products"></div>
 <select id="sort" aria-label="Sort products"><option value="default">Recommended</option><option value="name">Name</option><option value="low">Price: low first</option><option value="high">Price: high first</option></select></div>
-<p id="message" role="status">Loading catalog...</p><div class="grid" id="catalog"></div></main>
+<p id="message" role="status">Loading catalog...</p><div class="grid" id="catalog"></div><button id="moreProducts" type="button" hidden style="margin:18px auto">Load more products</button></main>
 <aside class="cart" id="cartPanel"><div class="line"><h2>Your cart</h2><button id="closeCart" class="mobileCart">Close</button></div>
 <div id="lines"></div><div class="summary"><div class="line"><b>Goods total</b><b id="total">?0.00</b></div>
 <p class="muted">Delivery charges and final payment are confirmed by the store.</p></div>
@@ -94,6 +94,8 @@ dialog::backdrop{background:#17353766}form,label{display:grid;gap:8px}form{margi
 const ENDPOINT = '__POS_ENDPOINT__';
 const $=id=>document.getElementById(id);
 let products=[], cart=new Map(), category=null, requestId='', quoteRequestId='', session='', challenge='', customer=null, waAvailable=false;
+let visibleCount=60,catalogSignature='',catalogOffline=false;
+function makeRequestId(){return Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>n.toString(16).padStart(2,'0')).join('');}
 async function api(action,data={}){
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(ENDPOINT)) throw Error('Store connection is not configured.');
  const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...data}),redirect:'follow'});
@@ -109,7 +111,7 @@ function render(){
  const nav=$('categoryList');nav.replaceChildren();
  for(const c of [null,...cats]){
   const count=c===null?products.length:products.filter(p=>(p.category||'Other')===c).length;
-  const b=button('',()=>{category=c;render();},category===c?'active':'');
+  const b=button('',()=>{category=c;visibleCount=60;render();},category===c?'active':'');
   b.setAttribute('aria-pressed',String(category===c));b.append(el('span',c||'All products'),el('span',count,'count'));nav.append(b);
  }
  const q=$('search').value.trim().toLowerCase(), sort=$('sort').value;
@@ -117,16 +119,30 @@ function render(){
  if(sort==='name')shown.sort((a,b)=>a.name.localeCompare(b.name));
  if(sort==='low')shown.sort((a,b)=>a.price-b.price);
  if(sort==='high')shown.sort((a,b)=>b.price-a.price);
- const grid=$('catalog');grid.replaceChildren();
- for(const p of shown){
-  const card=el('article',null,'card'), photo=el('div',null,'photo');
-  if(/^https:\/\//i.test(p.imageUrl||'')){const img=el('img');img.src=p.imageUrl;img.alt='';img.loading='lazy';img.onerror=()=>photo.replaceChildren(el('span','□'));photo.append(img);}
-  else photo.textContent='□';
-  card.append(photo,el('h3',p.name),el('p',money(p.price)+' / '+(p.unit||'pc'),'muted'));
-  const add=button('Add to cart',()=>change(p.id,(cart.get(p.id)||0)+1),'primary');
-  add.disabled=(cart.get(p.id)||0)>=p.stock;card.append(add);grid.append(card);
+ const grid=$('catalog'), signature=JSON.stringify([category,q,sort,visibleCount,products.length]);
+ if(signature!==catalogSignature){
+  catalogSignature=signature;grid.replaceChildren();
+  for(const p of shown.slice(0,visibleCount)){
+   const card=el('article',null,'card'), photo=el('div',null,'photo');
+   const fallback=()=>photo.replaceChildren(el('span','Image unavailable','photo-placeholder'));
+   if(/^(https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(p.imageUrl||'')){
+    const img=el('img');img.alt=p.name;img.loading='lazy';img.onerror=fallback;img.src=p.imageUrl;photo.append(img);
+   }else fallback();
+   card.append(photo,el('h3',p.name));
+   const details=el('div',null,'product-details');
+   details.append(el('b',money(p.price)+' / '+(p.unit||'pc'),'product-price'),el('span',p.stock+' in stock','product-stock'));
+   card.append(details);
+   const add=button('Add to cart',()=>change(p.id,(cart.get(p.id)||0)+1),'primary');
+   add.dataset.productId=String(p.id);card.append(add);grid.append(card);
+  }
  }
- $('message').textContent=shown.length?'':products.length?'No matching products.':'No products available.';
+ for(const add of grid.querySelectorAll('[data-product-id]')){
+  const id=Number(add.dataset.productId),p=products.find(x=>x.id===id);
+  add.disabled=!p||(cart.get(id)||0)>=p.stock;
+ }
+ const more=$('moreProducts');more.hidden=shown.length<=visibleCount;
+ more.textContent='Load more products ('+Math.max(0,shown.length-visibleCount)+' remaining)';
+  $('message').textContent=catalogOffline?'Offline catalog · reconnect to place an order.':shown.length?'':products.length?'No matching products.':'No products available.';
  const lines=$('lines');lines.replaceChildren();let total=0,count=0;
  for(const [id,qty] of cart){
   const p=products.find(x=>x.id===id);if(!p)continue;total+=p.price*qty;count+=qty;
@@ -138,9 +154,10 @@ function render(){
  }
  if(!count)lines.append(el('p','Your cart is empty.','muted'));
  $('total').textContent=money(total);$('cartCount').textContent='Cart ('+count+')';
- $('checkout').disabled=!count;$('requestQuote').disabled=!count;$('submit').disabled=!count;
+ $('checkout').disabled=!count||catalogOffline;$('requestQuote').disabled=!count||catalogOffline;$('submit').disabled=!count||catalogOffline;
 }
-$('search').oninput=render;$('sort').onchange=render;
+$('search').oninput=()=>{visibleCount=60;render();};$('sort').onchange=()=>{visibleCount=60;render();};
+$('moreProducts').onclick=()=>{visibleCount+=60;render();};
 $('menuToggle').onclick=()=>{const rail=document.querySelector('.categories');const open=rail.classList.toggle('expanded');$('menuToggle').setAttribute('aria-expanded',String(open));};
 $('cartJump').onclick=()=>$('cartPanel').classList.add('open');
 $('closeCart').onclick=()=>$('cartPanel').classList.remove('open');
@@ -158,7 +175,7 @@ $('quoteRequestForm').onsubmit=async e=>{
  e.preventDefault();if(!cart.size)return;
  const f=new FormData(e.target), button=e.target.querySelector('button');button.disabled=true;
  try{
-  if(!quoteRequestId)quoteRequestId=crypto.randomUUID();
+  if(!quoteRequestId)quoteRequestId=makeRequestId();
   const r=await api('shopQuoteRequest',{requestId:quoteRequestId,name:f.get('name'),phone:f.get('phone'),items:[...cart].map(([id,qty])=>({id,qty}))});
   $('quoteMessage').textContent='Quote request received. Reference '+r.orderId;
   cart.clear();requestId='';quoteRequestId='';render();e.target.reset();
@@ -176,7 +193,7 @@ $('closeDialog').onclick=()=>$('checkoutDialog').close();
 $('order').onsubmit=async e=>{
  e.preventDefault();if(!cart.size)return;$('confirmationWarning').textContent='';$('submit').disabled=true;
  try{
-  if(!requestId)requestId=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>n.toString(16).padStart(2,'0')).join('');
+  if(!requestId)requestId=makeRequestId();
   const f=new FormData(e.target),items=[...cart].map(([id,qty])=>({id,qty,price:products.find(p=>p.id===id).price}));
   const r=await api('shopOrder',{requestId,session,name:f.get('name'),phone:f.get('phone'),address:f.get('address'),items,whatsappConsent:f.has('whatsappConsent')});
   if(r.whatsappWarning)$('confirmationWarning').textContent=r.whatsappWarning;

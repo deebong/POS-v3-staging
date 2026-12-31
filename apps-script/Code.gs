@@ -3762,6 +3762,17 @@ function quotePublic_(q) {
     currency:d.currency||'INR',expiresAt:q.expiresAt,status:q.status,
     items:items,discountType:d.discountType,discountValue:d.discountValue,totals:quoteTotals_(items,d.discountType,d.discountValue)};
 }
+// Human-readable reference only. Sharing continues to use the separate high-entropy token.
+function quoteShortId_() {
+  var alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  for(var attempt=0;attempt<12;attempt++) {
+    var raw=Utilities.getUuid().replace(/-/g,''), n=parseInt(raw.slice(0,12)+raw.slice(13,14),16), code='';
+    for(var i=0;i<10;i++) { code=alphabet.charAt(n%32)+code; n=Math.floor(n/32); }
+    var id='QT-'+code.slice(0,5)+'-'+code.slice(5);
+    if(!findRows_('PriceQuotes','id',id).length) return id;
+  }
+  throw new Error('Could not allocate a quotation reference. Please retry.');
+}
 function quoteManage_(r) {
   authRequireRole_(r,'cashier');
   return withLock_(function(){
@@ -3789,7 +3800,7 @@ function quoteManage_(r) {
       var dt=['percent','amount'].indexOf(r.discountType)>=0?r.discountType:'none', dv=Number(r.discountValue)||0;
       if(!isFinite(dv)||dv<0||(dt==='percent'&&dv>100)) throw new Error('Invalid discount.');
       if(dt!=='none' && dv>0) authRequireRole_(r,'manager');
-      var now=new Date(), id='QT-'+Utilities.getUuid(), settings=settingsMap_();
+      var now=new Date(), id=quoteShortId_(), settings=settingsMap_();
       var phone=String(r.customerPhone||'').trim();
       if(!/^[0-9]{0,15}$/.test(phone)) throw new Error('Customer phone must contain digits only.');
       var data={storeName:str_(settings.storeName,80)||'Marvels POS',currency:/^[A-Z]{3}$/.test(settings.currency||'')?settings.currency:'INR',

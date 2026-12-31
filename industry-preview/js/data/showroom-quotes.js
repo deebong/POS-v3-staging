@@ -24,7 +24,7 @@ export async function showroomQuote(operation, payload, db, storage = idb) {
     const value = Number(payload.discountValue) || 0;
     if (!Number.isFinite(value) || value < 0 || (type === "percent" && value > 100)) throw Error("Invalid discount.");
     const now = Date.now();
-    const quote = { id: "QT-" + crypto.randomUUID(), requestKey: payload.token, storeName: db.settings.storeName,
+    const quote = { id: shortQuoteId(quotes), requestKey: payload.token, storeName: db.settings.storeName,
       customerName: String(payload.customerName || "").slice(0,80), items,
       totals: calcTotals(items, { type, value }), status: "open", createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + 15 * 86400000).toISOString() };
@@ -40,4 +40,15 @@ export async function showroomQuote(operation, payload, db, storage = idb) {
     return { id: q.id };
   }
   throw Error("Customer links require a connected store.");
+}
+
+function shortQuoteId(quotes) {
+ const alphabet="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+ for(let attempt=0;attempt<12;attempt++){
+  const bytes=crypto.getRandomValues(new Uint8Array(10));
+  const code=Array.from(bytes,n=>alphabet[n&31]).join("");
+  const id="QT-"+code.slice(0,5)+"-"+code.slice(5);
+  if(!quotes.some(q=>q.id===id))return id;
+ }
+ throw Error("Could not allocate a quotation reference. Please retry.");
 }

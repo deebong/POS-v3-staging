@@ -25,6 +25,7 @@ export const quoteStyles=`
 .mq-meta span{display:block;font-size:11px;color:#51635d}.mq-meta b{white-space:pre-line}
 .mq-scroll{overflow:auto}.mq-paper table{border-collapse:collapse;width:100%;font-size:12px}
 .mq-paper th,.mq-paper td{padding:9px 7px;text-align:left;border-bottom:1px solid #dce5e1;vertical-align:top}
+.mq-paper table[role=presentation] td,.mq-paper table[role=presentation] th{border:0}
 .mq-paper th{background:#e8f0ec;color:#284b40}.mq-paper small{display:block}
 .mq-paper .mq-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mq-total{margin:16px 0 12px auto;max-width:330px}.mq-total>div{padding:5px 8px}
@@ -37,28 +38,44 @@ body.quote-printing .quote-print-sheet{display:block!important;background:white}
 @page{size:A4;margin:14mm}}
 @media print{.mq-paper{border:0;padding:0;border-radius:0;color:#111}.mq-scroll{overflow:visible}.mq-paper tr{break-inside:avoid}.mq-paper th{print-color-adjust:exact}.mq-total{break-inside:avoid}}
 `;
-export function quoteDocument(q){
+export function quoteDocument(q) {
   const t=q.totals||{}, d=q.storeDetails||{}, c=q.currency||"INR", m=n=>e(money(n,c));
-  const cents=Math.round((Number(t.tax)||0)*100);
-  const taxRows=q.gstSupply==="intra"
-    ? `<div><span>CGST</span><b>${m(Math.floor(cents/2)/100)}</b></div><div><span>SGST</span><b>${m((cents-Math.floor(cents/2))/100)}</b></div>`
-    : `<div><span>${q.gstSupply==="inter"?"IGST":"Tax"}</span><b>${m(t.tax)}</b></div>`;
+  const cell="padding:9px 8px;border-bottom:1px solid #dce5e1;vertical-align:top;font-size:12px;";
+  const right=cell+"text-align:right;white-space:nowrap;";
+  const th="padding:9px 8px;background:#e8f0ec;border-bottom:1px solid #c9d9d1;color:#284b40;font-size:11px;text-align:left;";
+  const label="font-size:10px;color:#51635d;text-transform:uppercase;letter-spacing:.08em;";
   const rows=(q.items||[]).map((i,n)=>{
-    const line=t.lines?.[n]||{}, base=line.lineSubtotal??Number(i.price)*Number(i.qty);
-    return `<tr><td>${n+1}</td><td><b>${e(i.name)}</b><small>${e(i.sku)}</small></td><td>${e(i.hsn||"—")}</td><td class="mq-num">${e(i.qty)} ${e(i.unit||"")}</td><td class="mq-num">${m(i.price)}</td><td class="mq-num">${m(base)}</td><td class="mq-num">${e(i.taxRate||0)}%</td><td class="mq-num">${m(line.lineTax||0)}</td></tr>`;
+    const line=t.lines?.[n]||{}, meta=[i.sku?"SKU "+i.sku:"",i.hsn?"HSN "+i.hsn:""].filter(Boolean).join(" · ");
+    return "<tr><td style='"+cell+"color:#65746d'>"+(n+1)+"</td><td style='"+cell+"'><b>"+e(i.name)+"</b>"+
+      (meta?"<br><span style='color:#51635d;font-size:10px'>"+e(meta)+"</span>":"")+"</td>"+
+      "<td style='"+right+"'>"+e(i.qty)+" "+e(i.unit||"")+"</td><td style='"+right+"'>"+m(i.price)+"</td>"+
+      "<td style='"+right+"'>"+e(i.taxRate||0)+"%</td><td style='"+right+"'><b>"+m(line.lineSubtotal??Number(i.price)*Number(i.qty))+"</b></td></tr>";
   }).join("");
-  return `<style>${quoteStyles}</style><article class="mq-paper">
-    <header class="mq-head"><div><div class="mq-kicker">PRICE QUOTATION</div><h2>${e(q.storeName||"Store")}</h2>
-    <div class="mq-muted">${e([d.address,d.phone,d.taxId?"GSTIN: "+d.taxId:""].filter(Boolean).join("\n"))}</div></div>
-    <div><div class="mq-muted">Quotation no.</div><b>${e(q.id)}</b></div></header>
-    <section class="mq-meta"><div><span>Prepared for</span><b>${e(q.customerName||"Customer")}</b>
-    ${q.customerPhone?`<small>${e(q.customerPhone)}</small>`:""}${q.customerAddress?`<small>${e(q.customerAddress)}</small>`:""}</div>
-    <div><span>Issued</span><b>${e(issued(q.createdAt))}</b></div><div><span>Valid until</span><b>${e(date(q.expiresAt))}</b></div></section>
-    <div class="mq-scroll"><table><thead><tr><th>#</th><th>Description / SKU</th><th>HSN</th><th class="mq-num">Qty</th><th class="mq-num">Rate</th><th class="mq-num">Amount</th><th class="mq-num">Tax %</th><th class="mq-num">Tax</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <section class="mq-total"><div><span>Subtotal</span><b>${m(t.subtotal)}</b></div><div><span>Discount</span><b>${m(t.discount)}</b></div>
-    ${taxRows}<div class="mq-grand"><span>Estimated total</span><b>${m(t.total)}</b></div></section>
-    ${c==="INR"&&amountWords(t.total)?`<p><b>Amount in words</b> · ${e(amountWords(t.total))}</p>`:""}
-    <footer>Quotation only. No payment received or stock reserved. Final prices and availability are confirmed at billing.</footer></article>`;
+  const cents=Math.round((Number(t.tax)||0)*100);
+  const taxes=q.gstSupply==="intra"?[["CGST",Math.floor(cents/2)/100],["SGST",(cents-Math.floor(cents/2))/100]]:
+    [[q.gstSupply==="inter"?"IGST":"Tax",t.tax]];
+  const totals=[["Subtotal",t.subtotal],["Discount",t.discount],...taxes].map(([k,v])=>
+    "<tr><td style='padding:5px 8px;color:#51635d'>"+e(k)+"</td><td style='padding:5px 8px;text-align:right;white-space:nowrap'>"+m(v)+"</td></tr>").join("");
+  const taxId=String(d.taxId||"").replace(/^GSTIN\s*:?\s*/i,"").trim();
+  const address=[d.address,d.phone?"Phone: "+d.phone:"",taxId?"GSTIN: "+taxId:""].filter(Boolean).map(e).join("<br>");
+  const customer=[q.customerName||"Customer",q.customerPhone?"Phone: "+q.customerPhone:"",q.customerAddress].filter(Boolean).map(e).join("<br>");
+  return "<style>"+quoteStyles+"</style><article class='mq-paper' style='font-family:Arial,sans-serif;color:#18312c;background:#fff'>"+
+    "<table role='presentation' style='width:100%;border-collapse:collapse'><tr><td style='width:65%;vertical-align:top;padding:0 8px 15px 0;border-bottom:2px solid #1c6655'>"+
+    "<span style='"+label+"color:#24654f;font-weight:bold'>Price quotation</span><br><strong style='font-size:26px'>"+e(q.storeName||"Store")+"</strong>"+
+    (address?"<br><span style='font-size:11px;color:#51635d'>"+address+"</span>":"")+
+    "</td><td style='text-align:right;vertical-align:top;padding:0 0 15px 8px;border-bottom:2px solid #1c6655'><span style='"+label+"'>Quotation no.</span><br><b>"+e(q.id)+"</b></td></tr></table>"+
+    "<table role='presentation' style='width:100%;border-collapse:collapse;margin:14px 0'><tr>"+
+    "<td style='width:52%;vertical-align:top;padding:10px 8px 12px 0'><span style='"+label+"'>Prepared for</span><br><b>"+customer+"</b></td>"+
+    "<td style='width:25%;vertical-align:top;padding:10px 4px 12px'><span style='"+label+"'>Issued</span><br><b>"+e(issued(q.createdAt))+"</b></td>"+
+    "<td style='vertical-align:top;padding:10px 0 12px 4px'><span style='"+label+"'>Valid until</span><br><b>"+e(date(q.expiresAt))+"</b></td></tr></table>"+
+    "<div class='mq-scroll'><table style='width:100%;border-collapse:collapse'><thead><tr>"+
+    ["#","Description","Qty","Rate","Tax","Amount"].map((h,i)=>"<th style='"+th+(i>=2?"text-align:right;":"")+"'>"+h+"</th>").join("")+
+    "</tr></thead><tbody>"+rows+"</tbody></table></div>"+
+    "<table role='presentation' style='width:100%;border-collapse:collapse;margin-top:14px'><tr><td style='width:48%'></td><td>"+
+    "<table role='presentation' style='width:100%;border-collapse:collapse'>"+totals+
+    "<tr><td style='padding:10px 8px;background:#e2f1e9;color:#164f3f;font-weight:bold'>Estimated total</td><td style='padding:10px 8px;background:#e2f1e9;color:#164f3f;font-weight:bold;text-align:right;white-space:nowrap'>"+m(t.total)+"</td></tr></table></td></tr></table>"+
+    (c==="INR"&&amountWords(t.total)?"<p style='margin:16px 0;font-size:12px'><b>Amount in words</b><br>"+e(amountWords(t.total))+"</p>":"")+
+    "<footer style='border-top:1px solid #dce5e1;margin-top:16px;padding-top:10px;font-size:11px;color:#51635d'>Quotation only. No payment received or stock reserved. Final prices and availability are confirmed at billing.</footer></article>";
 }
 export function quoteText(q){
   const m=n=>money(n,q.currency||"INR"),t=q.totals||{};
@@ -69,8 +86,8 @@ export function quoteText(q){
     "Quotation only. No payment received or stock reserved."].filter(Boolean).join("\n");
 }
 export function downloadQuoteDoc(q){
-  const html='<!doctype html><html><head><meta charset="utf-8"><title>Price quotation</title></head><body>'+quoteDocument(q)+'</body></html>';
-  const url=URL.createObjectURL(new Blob([html],{type:"application/msword"}));
+  const html='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><style>@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif}</style><title>Price quotation</title></head><body>'+quoteDocument(q)+'</body></html>';
+  const url=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=String(q.id||"quotation").replace(/[^a-z0-9-]/gi,"_")+".doc";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
