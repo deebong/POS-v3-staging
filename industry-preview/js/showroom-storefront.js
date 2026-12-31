@@ -1,6 +1,6 @@
 import { state } from "./store.js";
 import { esc, openModal, toast } from "./ui.js";
-import { storeThemes, offlineStoreHtml, downloadStoreHtml } from "./storefront-theme.js";
+import { storeThemes, offlineStoreHtml, downloadStoreHtml } from "./storefront-theme.js?v=export31b";
 
 export function mountShowroomStorefront(box){
   if(!globalThis.__MARVELS_SHOWROOM__)throw Error("Showroom only.");
@@ -13,19 +13,22 @@ export function openShowroomStorefront(){
   const products=state.products.filter(p=>p.isActive), valid=new Set(products.map(p=>Number(p.id)));
   let chosen=new Set(Array.isArray(saved.ids)?saved.ids.filter(id=>valid.has(Number(id))).map(Number):valid);
   let name=String(saved.name||state.settings.storeName||"Store").slice(0,80);
+  let contact=String(saved.contact||""), email=String(saved.email||"");
   let theme=saved.theme||globalThis.__MARVELS_SHOWROOM__.industry||"grocery", html="";
   const modal=openModal({title:"Go Live · Storefront studio",sub:"Configure an export of this catalog. Orders in the exported showroom stay on the device.",size:"lg"});
-  const template=()=>fetch(new URL("../../storefront.html",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
+  const template=()=>fetch(new URL("../../storefront.html?v=export31b",import.meta.url)).then(r=>{if(!r.ok)throw Error("Store template unavailable.");return r.text();});
   async function build(){
     if(!name.trim()||!chosen.size)throw Error("Enter a store name and select products.");
     const source=await template();
-    html=offlineStoreHtml(source,{name,industry:theme,products:products.filter(p=>chosen.has(Number(p.id)))});
-    try{localStorage.setItem("showroom.storefront",JSON.stringify({name,theme,ids:[...chosen]}));}catch{}
+    html=offlineStoreHtml(source,{name,contact,email,industry:theme,products:products.filter(p=>chosen.has(Number(p.id)))});
+    try{localStorage.setItem("showroom.storefront",JSON.stringify({name,contact,email,theme,ids:[...chosen]}));}catch{}
     return html;
   }
   function configure(){
     modal.body.innerHTML=`<form id="demoShopConfig" class="showroom-shop">
       <label>Store name<input class="input" name="name" maxlength="80" required value="${esc(name)}"></label>
+      <label>Store WhatsApp number (optional)<input class="input" name="contact" type="tel" value="${esc(contact)}"></label>
+      <label>Store email (optional)<input class="input" name="email" type="email" value="${esc(email)}"></label>
       <label>Storefront design<select class="select" name="theme">${Object.entries(storeThemes).map(([id,t])=>`<option value="${id}" ${id===theme?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>
       <input class="input" id="demoShopSearch" type="search" placeholder="Search name or SKU" aria-label="Search products">
       <div class="demo-shop-actions"><button type="button" class="btn btn-outline" id="allShop">Select all</button><button type="button" class="btn btn-outline" id="noneShop">Clear</button><span id="shopCount"></span></div>
@@ -51,6 +54,7 @@ export function openShowroomStorefront(){
     modal.$("[data-preview]").onclick=async()=>{
       if(!form.reportValidity())return;
       name=form.elements.name.value.trim();theme=form.elements.theme.value;
+      contact=form.elements.contact.value.trim();email=form.elements.email.value.trim();
       const b=modal.$("[data-preview]");b.disabled=true;
       try{await build();preview();}catch(err){toast(err.message,"error");b.disabled=false;}
     };
