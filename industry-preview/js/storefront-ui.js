@@ -8,6 +8,10 @@ import { esc, money, toast } from "./ui.js";
 export function mountStorefront(root) {
   const box=root.querySelector("#storefrontPanel");
   if (!box) return;
+  if (globalThis.__MARVELS_SHOWROOM__) {
+    import('./showroom-storefront.js').then(m=>m.mountShowroomStorefront(box)).catch(()=>{box.textContent='Demo storefront could not load.';});
+    return;
+  }
   const cfg=getConfig();
   if (!cfg.url || cfg.mode==="local" || !versionAtLeast(state.meta.scriptVersion,"3.4.0")) {
     box.textContent="Connect Google Sheets and deploy Code.gs 3.4.0 to manage the online store.";
