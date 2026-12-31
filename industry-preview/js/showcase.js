@@ -1,4 +1,6 @@
 const descriptions={
+  dailymart:'Explore a 3,000-SKU supermarket proposal with quotations.',
+  villagefresh:'Explore a dry fruits and nuts storefront proposal.',
   restaurant:'Try table billing, reservations and the kitchen board with a sample menu.',
   oil:'Explore oils and by-products in a sample mill catalog.',
   grocery:'Try everyday grocery products and category-based billing.',
@@ -11,11 +13,8 @@ const descriptions={
 };
 const grid=document.getElementById('demoGrid');
 try {
-  const [{showcaseMeta},{demos}]=await Promise.all([
-    import('./showcase-meta.js?v=20261224e'),import('./demo-presets.js?v=20261224e')
-  ]);
-  demos.restaurant={name:'Restaurant',items:Array(20)};
-  for(const [id,demo] of Object.entries(demos)){
+  const {showcaseMeta}=await import('./showcase-meta.js?v=client31');
+  for(const [id,demo] of Object.entries(showcaseMeta)){
     const meta=showcaseMeta[id];
     if(!meta) continue;
     const card=document.createElement('article');card.className='card';card.style.setProperty('--demo-accent',meta.accent);
@@ -26,7 +25,7 @@ try {
     const description=document.createElement('p');description.textContent=descriptions[id]||'Explore this sample store.';
     const link=document.createElement('a');link.href='../showroom.html?industry='+encodeURIComponent(id)+'#/dashboard';link.textContent='Open demo';link.setAttribute('aria-label','Open '+demo.name+' demo');
     const source=document.createElement('a');source.className='source-link';source.href=meta.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Product reference: '+meta.sourceName;
-    card.append(art,title,description,source,link);grid.append(card);
+    card.append(art,title,description,...(meta.sourceUrl?[source]:[]),link);grid.append(card);
   }
 } catch(error) {
   const message=document.createElement('p');message.className='note';
