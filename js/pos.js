@@ -427,7 +427,7 @@ function renderCart() {
   }
   if (S.discountOpen) {
     const dv = $("#discValue", root);
-    if (dv && document.activeElement !== dv) dv.focus();
+    if (dv && document.activeElement !== dv) dv.focus({ preventScroll: true });
   }
 }
 
@@ -794,7 +794,7 @@ function focusSearch() {
   if (!root?.isConnected) return; // asynchronous focus after navigation must not access a detached view
   const el = $("#posSearch", root);
   if (el) {
-    el.focus();
+    el.focus({ preventScroll: true });
     el.select();
   }
 }
@@ -913,6 +913,13 @@ export async function mount(el) {
     S.category = b.dataset.cat;
     renderCats();
     renderGrid();
+  });
+  // Keep mouse focus from scrolling the catalog before the click runs.
+  $("#posGrid", el).addEventListener("mousedown", (e) => {
+    const card = e.target.closest(".pcard");
+    if (e.button !== 0 || !card || card.disabled) return;
+    e.preventDefault();
+    card.focus({ preventScroll: true });
   });
   $("#posGrid", el).addEventListener("click", (e) => {
     const card = e.target.closest(".pcard");

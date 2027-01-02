@@ -1658,3 +1658,8 @@ input[type="file"].input::file-selector-button { height: 34px; line-height: 1.2;
 
 /* Keep internal lookup codes below the product title. */
 .pcard .product-code{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+
+/* Preserve the independent billing scroll regions during cart updates. */
+@media screen {
+  .pos .product-grid, .pos .cart-lines { overflow-anchor: none; }
+}
